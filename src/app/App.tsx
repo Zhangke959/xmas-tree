@@ -29,14 +29,8 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  const plant = () => {
-    window.history.replaceState(null, '', window.location.pathname + window.location.search)
-    setShared(null)
-    setPreviewing(false)
-  }
-
   if (shared) {
-    return <Viewer state={shared} onPlant={plant} />
+    return <Viewer state={shared} />
   }
 
   return (
