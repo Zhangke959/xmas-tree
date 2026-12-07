@@ -68,8 +68,8 @@ export default function ShareSheet({ open, url, onClose }: Props) {
         </button>
 
         <p className="tip">
-          微信/QQ 里收到链接：先复制，粘贴到聊天框发送即可。若链接被折叠，让 TA 复制到浏览器打开，
-          或直接发二维码截图。
+          TA 打开后是只读的收礼页：只能看树、拆礼物，不会看到制作入口。微信/QQ 里收到链接先复制，
+          粘贴到聊天框发送；若被折叠，让 TA 复制到浏览器打开，或直接发二维码截图。
         </p>
       </div>
     </div>
