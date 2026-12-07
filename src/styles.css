@@ -679,6 +679,7 @@ input[type='range'] {
 
 .qr-card {
   align-self: center;
+  max-width: 100%;
   padding: 12px;
   background: var(--paper-light);
   border: 1px solid var(--line);
@@ -688,8 +689,9 @@ input[type='range'] {
 
 .qr-card canvas {
   display: block;
-  width: 208px;
-  height: 208px;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
 }
 
 .link-box {

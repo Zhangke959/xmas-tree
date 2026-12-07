@@ -23,9 +23,12 @@ export async function copyText(text: string): Promise<boolean> {
 
 export async function drawQr(canvas: HTMLCanvasElement, url: string): Promise<void> {
   await QRCode.toCanvas(canvas, url, {
-    width: 320,
+    width: 480,
     margin: 1,
     errorCorrectionLevel: 'L',
     color: { dark: '#2f2a24', light: '#f7f0e1' },
   })
+  // qrcode 会写死内联宽高，交回给 CSS 控制，避免小屏溢出
+  canvas.style.width = ''
+  canvas.style.height = ''
 }
