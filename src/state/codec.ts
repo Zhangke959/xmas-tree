@@ -15,9 +15,11 @@ import { PALETTE_COLORS, SCHEMA_VERSION, STOCKING_SKINS } from './schema'
 import { defaultState, uid } from './defaults'
 
 /**
- * 链接里只放「紧凑数组」，不放整份 JSON：
- * 位置只保留 3 位小数、颜色用调色板下标、枚举用序号。
- * 这样一默认棵树大约 400 字符，二维码不会密到扫不动。
+ * 分享链接的编码分三代：
+ *  - v3（当前）：位流 + base64url，前缀 `~`，默认树约 260 字符；
+ *  - v2：紧凑数组 + LZString（历史链接，只解不产）；
+ *  - v1：整份 JSON + LZString（最早的原型链接，只解不产）。
+ * `~` 不在 LZString 的 URI 字母表里，所以前缀能可靠区分版本。
  */
 
 const SCENES: SceneId[] = ['snowforest', 'cozyroom', 'aurora', 'starry', 'pure']
@@ -39,49 +41,236 @@ const GIFTS: GiftKind[] = ['text', 'coupon', 'draw']
 const MUSICS: MusicId[] = ['jingle', 'silent', 'waltz', 'none']
 const SKINS = STOCKING_SKINS.map((s) => s.id)
 
-/** 4 套调色板去重后的颜色表，下标即编码 */
+/** 4 套调色板去重后的颜色表，下标即编码（最多 31 个，留 31 作转义） */
 const COLORS: string[] = [...new Set(Object.values(PALETTE_COLORS).flat())]
+const COLOR_ESCAPE = 31
 
 const idx = <T,>(list: T[], v: T) => Math.max(0, list.indexOf(v))
 
-function colorCode(color: string): number | string {
-  const i = COLORS.indexOf(color)
-  return i >= 0 ? i : color
-}
-
-function decodeColor(code: unknown): string {
-  if (typeof code === 'number' && COLORS[code]) return COLORS[code]
-  if (typeof code === 'string' && code) return code
-  return '#c94f45'
-}
-
 const unit = (n: number) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0.5)
 
-type Compact = {
-  v: number
-  s: [number, number, number]
-  t: [number, number, number]
-  o: Array<[number, number, number, number | string]>
-  k: [number, number, string, string]
-  m: [string, string, string]
-  u: number
+const V3_PREFIX = '~'
+const V3_VERSION = 3
+
+/**
+ * v3 的「默认文案」快照：与默认文案完全相同的字符串只占 1 bit，
+ * 这样一棵没改过文字的自种树链接只有 100 字符出头。
+ * 注意：这里必须冻结文案副本，不能引用 defaults.ts——否则以后改默认文案，
+ * 老链接里被省掉的文字就会跟着变。
+ */
+const V3_DEFAULTS = {
+  to: '你',
+  from: '我',
+  text: '圣诞快乐！愿这棵树替我把一整年的好运，都挂在你身上。',
+  title: '藏在袜子里的礼物',
+  body: '一张「随时找我」券：想聊天、想吃饭、想骂人，都算数。永久有效。',
+} as const
+
+type TextKey = keyof typeof V3_DEFAULTS
+
+/**
+ * 默认 14 个挂饰的快照（kind/x/y/颜色）。
+ * 一挂饰都没动过的树只占 1 bit；动过才逐个编码。
+ */
+const V3_DEFAULT_ORNAMENTS: Array<[OrnamentKind, number, number, string]> = [
+  ['bauble', 0.34, 0.3, '#c94f45'],
+  ['bauble', 0.63, 0.34, '#d9a441'],
+  ['bell', 0.46, 0.41, '#7fae8e'],
+  ['cane', 0.58, 0.49, '#e8a08c'],
+  ['gift', 0.34, 0.57, '#a63d3a'],
+  ['cookie', 0.64, 0.6, '#c94f45'],
+  ['snowflake', 0.49, 0.66, '#d9a441'],
+  ['bauble', 0.27, 0.71, '#7fae8e'],
+  ['star', 0.71, 0.76, '#e8a08c'],
+  ['bauble', 0.5, 0.83, '#a63d3a'],
+  ['light', 0.4, 0.47, '#c94f45'],
+  ['light', 0.61, 0.44, '#d9a441'],
+  ['light', 0.45, 0.74, '#7fae8e'],
+  ['light', 0.57, 0.79, '#e8a08c'],
+]
+
+function isDefaultOrnaments(list: Ornament[]): boolean {
+  if (list.length !== V3_DEFAULT_ORNAMENTS.length) return false
+  return V3_DEFAULT_ORNAMENTS.every(([kind, x, y, color], i) => {
+    const o = list[i]
+    return (
+      o.kind === kind &&
+      Math.abs(o.x - x) < 1e-6 &&
+      Math.abs(o.y - y) < 1e-6 &&
+      o.color === color
+    )
+  })
 }
 
+function defaultOrnaments(): Ornament[] {
+  return V3_DEFAULT_ORNAMENTS.map(([kind, x, y, color]) => ({ id: uid(), kind, x, y, color }))
+}
+
+/* ------------------------------ 位流读写 ------------------------------ */
+
+class BitWriter {
+  private bytes: number[] = []
+  private cur = 0
+  private used = 0
+
+  bits(value: number, width: number) {
+    for (let i = width - 1; i >= 0; i--) {
+      this.cur = (this.cur << 1) | ((value >>> i) & 1)
+      this.used++
+      if (this.used === 8) {
+        this.bytes.push(this.cur)
+        this.cur = 0
+        this.used = 0
+      }
+    }
+  }
+
+  varint(n: number) {
+    let v = Math.max(0, Math.floor(n))
+    while (v >= 0x80) {
+      this.bits((v & 0x7f) | 0x80, 8)
+      v >>>= 7
+    }
+    this.bits(v, 8)
+  }
+
+  text(s: string) {
+    const bytes = new TextEncoder().encode(s ?? '')
+    this.varint(bytes.length)
+    for (const b of bytes) this.bits(b, 8)
+  }
+
+  finish(): Uint8Array {
+    if (this.used > 0) {
+      this.bytes.push((this.cur << (8 - this.used)) & 0xff)
+      this.cur = 0
+      this.used = 0
+    }
+    return Uint8Array.from(this.bytes)
+  }
+}
+
+class BitReader {
+  private pos = 0
+  private cur = 0
+  private left = 0
+
+  constructor(private readonly bytes: Uint8Array) {}
+
+  bits(width: number): number {
+    let value = 0
+    for (let i = 0; i < width; i++) {
+      if (this.left === 0) {
+        if (this.pos >= this.bytes.length) throw new Error('eof')
+        this.cur = this.bytes[this.pos++]
+        this.left = 8
+      }
+      this.left--
+      value = (value << 1) | ((this.cur >>> this.left) & 1)
+    }
+    return value
+  }
+
+  varint(): number {
+    let value = 0
+    let shift = 0
+    for (;;) {
+      const b = this.bits(8)
+      value |= (b & 0x7f) << shift
+      if ((b & 0x80) === 0) break
+      shift += 7
+      if (shift > 21) throw new Error('varint')
+    }
+    return value >>> 0
+  }
+
+  text(): string {
+    const len = this.varint()
+    if (len > 20000) throw new Error('text too long')
+    if (len === 0) return ''
+    const out = new Uint8Array(len)
+    for (let i = 0; i < len; i++) out[i] = this.bits(8)
+    return new TextDecoder().decode(out)
+  }
+}
+
+/* ------------------------------ base64url ------------------------------ */
+
+function toBase64Url(bytes: Uint8Array): string {
+  let bin = ''
+  for (const b of bytes) bin += String.fromCharCode(b)
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+function fromBase64Url(s: string): Uint8Array {
+  const padded = s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4)
+  const bin = atob(padded)
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0))
+}
+
+/* ------------------------------ 编码 ------------------------------ */
+
 export function encodeState(state: TreeState): string {
-  const data: Compact = {
+  // 位流只有 5 bit 存放挂饰数量，超了就走老编码兜底
+  if (state.ornaments.length > 31) return encodeStateV2(state)
+
+  const w = new BitWriter()
+  w.bits(V3_VERSION, 4)
+  w.bits(idx(SCENES, state.scene.bg), 3)
+  w.bits(idx(PALETTES, state.scene.palette), 2)
+  w.bits(idx(SNOWS, state.scene.snow), 2)
+  w.bits(idx(STYLES, state.tree.style), 2)
+  w.bits(idx(TOPPERS, state.tree.topper), 2)
+  w.bits(Math.round((unit(state.tree.size) - 0.5) * 30), 5)
+  w.bits(idx(SKINS, state.stocking.skin), 2)
+  w.bits(idx(GIFTS, state.stocking.gift.kind), 2)
+  w.bits(idx(MUSICS, state.music), 2)
+
+  const defaultOrnamentsFlag = isDefaultOrnaments(state.ornaments)
+  w.bits(defaultOrnamentsFlag ? 1 : 0, 1)
+  if (!defaultOrnamentsFlag) {
+    w.bits(state.ornaments.length, 5)
+    for (const o of state.ornaments) {
+      w.bits(Math.round(unit(o.x) * 1023), 10)
+      w.bits(Math.round(unit(o.y) * 1023), 10)
+      w.bits(idx(KINDS, o.kind), 3)
+      const c = COLORS.indexOf(o.color)
+      if (c >= 0) {
+        w.bits(c, 5)
+      } else {
+        w.bits(COLOR_ESCAPE, 5)
+        const hex = /^#?([0-9a-f]{6})$/i.exec(o.color ?? '')
+        w.bits(hex ? parseInt(hex[1], 16) : 0xc94f45, 24)
+      }
+    }
+  }
+
+  const strings: Array<[TextKey, string]> = [
+    ['to', state.message.to],
+    ['from', state.message.from],
+    ['text', state.message.text],
+    ['title', state.stocking.gift.title],
+    ['body', state.stocking.gift.body],
+  ]
+  for (const [key, value] of strings) {
+    const same = value === V3_DEFAULTS[key]
+    w.bits(same ? 1 : 0, 1)
+    if (!same) w.text(value)
+  }
+
+  return V3_PREFIX + toBase64Url(w.finish())
+}
+
+/** v2 编码：紧凑数组 + LZString，仅作超多挂饰时的兜底 */
+function encodeStateV2(state: TreeState): string {
+  const data = {
     v: 2,
-    s: [
-      idx(SCENES, state.scene.bg),
-      idx(PALETTES, state.scene.palette),
-      idx(SNOWS, state.scene.snow),
-    ],
+    s: [idx(SCENES, state.scene.bg), idx(PALETTES, state.scene.palette), idx(SNOWS, state.scene.snow)],
     t: [idx(STYLES, state.tree.style), idx(TOPPERS, state.tree.topper), state.tree.size],
-    o: state.ornaments.map((o) => [
-      Math.round(o.x * 1000),
-      Math.round(o.y * 1000),
-      idx(KINDS, o.kind),
-      colorCode(o.color),
-    ]),
+    o: state.ornaments.map((o) => {
+      const c = COLORS.indexOf(o.color)
+      return [Math.round(o.x * 1000), Math.round(o.y * 1000), idx(KINDS, o.kind), c >= 0 ? c : o.color]
+    }),
     k: [
       idx(SKINS, state.stocking.skin),
       idx(GIFTS, state.stocking.gift.kind),
@@ -94,31 +283,104 @@ export function encodeState(state: TreeState): string {
   return LZString.compressToEncodedURIComponent(JSON.stringify(data))
 }
 
+/* ------------------------------ 解码 ------------------------------ */
+
 export function decodeState(payload: string): TreeState | null {
   try {
+    if (payload.startsWith(V3_PREFIX)) return decodeStateV3(payload.slice(1))
     const json = LZString.decompressFromEncodedURIComponent(payload)
     if (!json) return null
     const raw = JSON.parse(json)
-    if (raw && Array.isArray(raw.s) && Array.isArray(raw.o)) return fromCompact(raw as Compact)
+    if (raw && Array.isArray(raw.s) && Array.isArray(raw.o)) return fromCompact(raw)
     return migrate(raw as Partial<TreeState>)
   } catch {
     return null
   }
 }
 
-function fromCompact(raw: Compact): TreeState {
+function decodeStateV3(encoded: string): TreeState | null {
+  const r = new BitReader(fromBase64Url(encoded))
+  if (r.bits(4) !== V3_VERSION) return null
+
+  const base = defaultState()
+  const pick = <T,>(list: T[], i: number, fallback: T): T =>
+    list[i] !== undefined ? list[i] : fallback
+
+  const scene = {
+    bg: pick(SCENES, r.bits(3), base.scene.bg),
+    palette: pick(PALETTES, r.bits(2), base.scene.palette),
+    snow: pick(SNOWS, r.bits(2), base.scene.snow),
+  }
+  const tree = {
+    style: pick(STYLES, r.bits(2), base.tree.style),
+    topper: pick(TOPPERS, r.bits(2), base.tree.topper),
+    size: 0.5 + r.bits(5) / 30,
+  }
+
+  const skin = pick(SKINS, r.bits(2), base.stocking.skin)
+  const giftKind = pick(GIFTS, r.bits(2), base.stocking.gift.kind)
+  const music = pick(MUSICS, r.bits(2), base.music)
+
+  const ornamentsDefault = r.bits(1) === 1
+  const ornaments: Ornament[] = []
+  if (ornamentsDefault) {
+    ornaments.push(...defaultOrnaments())
+  } else {
+    const count = r.bits(5)
+    for (let i = 0; i < count; i++) {
+      const x = r.bits(10) / 1023
+      const y = r.bits(10) / 1023
+      const kind = pick(KINDS, r.bits(3), 'bauble')
+      const code = r.bits(5)
+      const color =
+        code === COLOR_ESCAPE
+          ? `#${r.bits(24).toString(16).padStart(6, '0')}`
+          : (COLORS[code] ?? '#c94f45')
+      ornaments.push({ id: uid(), kind, x, y, color })
+    }
+  }
+
+  const readText = (key: TextKey): string =>
+    r.bits(1) === 1 ? V3_DEFAULTS[key] : r.text()
+  const to = readText('to')
+  const from = readText('from')
+  const text = readText('text')
+  const title = readText('title')
+  const body = readText('body')
+
+  return {
+    v: SCHEMA_VERSION,
+    scene,
+    tree,
+    ornaments,
+    stocking: { skin, gift: { kind: giftKind, title, body } },
+    message: { to, from, text },
+    music,
+    ts: Date.now(),
+  }
+}
+
+function fromCompact(raw: Record<string, unknown>): TreeState {
   const base = defaultState()
   const pick = <T,>(list: T[], i: unknown, fallback: T): T =>
     typeof i === 'number' && list[i] !== undefined ? list[i] : fallback
 
-  const ornaments: Ornament[] = (Array.isArray(raw.o) ? raw.o : []).map((it) => {
+  const decodingColor = (code: unknown): string =>
+    typeof code === 'number' && COLORS[code]
+      ? COLORS[code]
+      : typeof code === 'string' && code
+        ? code
+        : '#c94f45'
+
+  const list = Array.isArray(raw.o) ? raw.o : []
+  const ornaments: Ornament[] = list.map((it) => {
     const item = Array.isArray(it) ? it : []
     return {
       id: uid(),
       kind: pick(KINDS, item[2], 'bauble'),
       x: unit((item[0] ?? 500) / 1000),
       y: unit((item[1] ?? 400) / 1000),
-      color: decodeColor(item[3]),
+      color: decodingColor(item[3]),
     }
   })
 
