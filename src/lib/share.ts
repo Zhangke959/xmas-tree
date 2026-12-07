@@ -23,9 +23,9 @@ export async function copyText(text: string): Promise<boolean> {
 
 export async function drawQr(canvas: HTMLCanvasElement, url: string): Promise<void> {
   await QRCode.toCanvas(canvas, url, {
-    width: 208,
+    width: 320,
     margin: 1,
-    errorCorrectionLevel: 'M',
+    errorCorrectionLevel: 'L',
     color: { dark: '#2f2a24', light: '#f7f0e1' },
   })
 }

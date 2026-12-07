@@ -7,6 +7,13 @@
 - 手机优先，适配微信内置浏览器、iOS Safari、Android Chrome。
 - 可直接部署到任意静态托管（GitHub Pages / Netlify / Vercel / 对象存储 / 自己的服务器）。
 
+## 在线地址
+
+- 应用：https://zhangke959.github.io/xmas-tree/
+- 示例（别人送你的树）：https://zhangke959.github.io/xmas-tree/#/t/N4IgbiBcCMC+Q
+
+每次 push 到 `main`，GitHub Actions 会自动构建并发布到 Pages（见 `.github/workflows/deploy.yml`）。
+
 ## 能做什么
 
 | 模块 | 选项 |
