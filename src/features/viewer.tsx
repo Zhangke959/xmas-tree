@@ -10,10 +10,9 @@ interface Props {
   state: TreeState
   preview?: boolean
   onClose?: () => void
-  onPlant?: () => void
 }
 
-export default function Viewer({ state, preview, onClose, onPlant }: Props) {
+export default function Viewer({ state, preview, onClose }: Props) {
   const [typed, setTyped] = useState(0)
   const [opened, setOpened] = useState(false)
   const [giftOpen, setGiftOpen] = useState(false)
@@ -114,17 +113,13 @@ export default function Viewer({ state, preview, onClose, onPlant }: Props) {
         <Stocking stocking={state.stocking} interactive onClick={openGift} opened={opened} />
       </div>
 
-      <div className="viewer-cta">
-        {preview ? (
+      {preview && (
+        <div className="viewer-cta">
           <button className="btn ghost light" onClick={onClose}>
             回到编辑
           </button>
-        ) : (
-          <button className="btn ghost light" onClick={onPlant}>
-            我也要种一棵
-          </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {giftOpen && (
         <div className="modal-mask dark" onClick={() => setGiftOpen(false)}>

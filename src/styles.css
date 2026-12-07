@@ -817,6 +817,11 @@ input[type='range'] {
   gap: 0;
 }
 
+/* 分享出去的收礼页只读：没有 CTA，脚下自己留出安全边距 */
+.viewer:not(.viewer-preview) .viewer-foot {
+  padding-bottom: calc(12px + var(--safe-bottom));
+}
+
 .sock-hint {
   margin: 0 0 2px;
   padding: 5px 13px;

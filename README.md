@@ -10,9 +10,15 @@
 ## 在线地址
 
 - 应用：https://zhangke959.github.io/xmas-tree/
-- 示例（别人送你的树）：https://zhangke959.github.io/xmas-tree/#/t/N4IgbiBcCMC+Q
+- 示例（别人送你的树，一条 50 字符的分享链接）：https://zhangke959.github.io/xmas-tree/#/t/~MCDxPw
 
 每次 push 到 `main`，GitHub Actions 会自动构建并发布到 Pages（见 `.github/workflows/deploy.yml`）。
+
+## 制作与收礼是分开的
+
+- **制作页**：直接打开站点首页（上面的「应用」地址），就是编辑器。
+- **收礼页**：`#/t/...` 分享链接打开的是只读页面——只有树、祝福、礼物和音乐，
+  没有「我也要种一棵」之类的入口，收礼人无法从这条链接进入制作流程。
 
 ## 能做什么
 
@@ -50,7 +56,8 @@ npm run preview  # 本地预览构建产物
 - Netlify / Vercel：build command `npm run build`，publish dir `dist`。
 - 自己的服务器：`dist/` 放进站点根目录或子目录都行（`base: './'`）。
 
-> 分享链接会带一长串乱码（`#/t/N4Ig...`），那是压缩后的树配置，别手动改它。
+> 分享链接会带一小串编码（`#/t/~MCDxPw`），那是压缩后的树配置，别手动改它。
+> 编码是位流 + base64url：默认那棵树约 50 字符，改几句话约 100～200 字符。
 
 ## 微信里要注意
 
@@ -67,12 +74,12 @@ src/
   features/editor.tsx  编辑器（6 个 tab）
   features/viewer.tsx  查看页（打字机、拆礼物、音乐）
   features/share-sheet.tsx 分享面板（二维码 + 复制）
+  state/codec.ts       状态 ⇄ URL 位流编码（v3）/ 旧链接兼容
   render/tree.tsx      树（4 种风格、挂饰拖动、灯串）
   render/scene.tsx     5 种背景
   render/snow.tsx      落雪粒子
   render/stocking.tsx  圣诞袜
   render/ornaments.tsx 15 种挂饰
-  lib/codec.ts         状态 ⇄ URL 压缩编码
   lib/music.ts         Web Audio 合成曲
   state/store.ts       编辑器状态（undo/redo + localStorage）
 ```
