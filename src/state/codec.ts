@@ -7,16 +7,20 @@ import type {
   PaletteId,
   SceneId,
   SnowLevel,
+  Specials,
   Topper,
   TreeState,
   TreeStyle,
+  TreeTheme,
 } from './schema'
 import { PALETTE_COLORS, SCHEMA_VERSION, STOCKING_SKINS } from './schema'
 import { defaultState, uid } from './defaults'
 
 /**
- * 分享链接的编码分三代：
- *  - v3（当前）：位流 + base64url，前缀 `~`，默认树约 260 字符；
+ * 分享链接的编码分五代：
+ *  - v5（当前）：v4 的位流 + 2 bit 背景音乐；
+ *  - v4：位流 + base64url，前缀 `~`（无音乐字段，解码时按「不要音乐」处理）；
+ *  - v3：2D 水彩版位流（只解不产，解码后映射到 3D 默认值）；
  *  - v2：紧凑数组 + LZString（历史链接，只解不产）；
  *  - v1：整份 JSON + LZString（最早的原型链接，只解不产）。
  * `~` 不在 LZString 的 URI 字母表里，所以前缀能可靠区分版本。
@@ -51,6 +55,11 @@ const unit = (n: number) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 
 
 const V3_PREFIX = '~'
 const V3_VERSION = 3
+const V4_VERSION = 4
+const V5_VERSION = 5
+
+/** 位流里的主题下标：pink 追加在末尾，保证老链接的下标含义不变 */
+const THEMES: TreeTheme[] = ['blue', 'green', 'mixed', 'pink']
 
 /**
  * v3 的「默认文案」快照：与默认文案完全相同的字符串只占 1 bit，
@@ -211,39 +220,15 @@ function fromBase64Url(s: string): Uint8Array {
 /* ------------------------------ 编码 ------------------------------ */
 
 export function encodeState(state: TreeState): string {
-  // 位流只有 5 bit 存放挂饰数量，超了就走老编码兜底
-  if (state.ornaments.length > 31) return encodeStateV2(state)
-
   const w = new BitWriter()
-  w.bits(V3_VERSION, 4)
-  w.bits(idx(SCENES, state.scene.bg), 3)
-  w.bits(idx(PALETTES, state.scene.palette), 2)
-  w.bits(idx(SNOWS, state.scene.snow), 2)
-  w.bits(idx(STYLES, state.tree.style), 2)
-  w.bits(idx(TOPPERS, state.tree.topper), 2)
-  w.bits(Math.round((unit(state.tree.size) - 0.5) * 30), 5)
-  w.bits(idx(SKINS, state.stocking.skin), 2)
-  w.bits(idx(GIFTS, state.stocking.gift.kind), 2)
+  w.bits(V5_VERSION, 4)
+  w.bits(idx(THEMES, state.theme), 2)
+  w.bits(state.specials.photo ? 1 : 0, 1)
+  w.bits(state.specials.gift ? 1 : 0, 1)
+  w.bits(state.specials.card ? 1 : 0, 1)
+  w.bits(state.specials.sock ? 1 : 0, 1)
+  w.bits(Math.min(7, Math.max(0, Math.round(state.photoId) || 0)), 3)
   w.bits(idx(MUSICS, state.music), 2)
-
-  const defaultOrnamentsFlag = isDefaultOrnaments(state.ornaments)
-  w.bits(defaultOrnamentsFlag ? 1 : 0, 1)
-  if (!defaultOrnamentsFlag) {
-    w.bits(state.ornaments.length, 5)
-    for (const o of state.ornaments) {
-      w.bits(Math.round(unit(o.x) * 1023), 10)
-      w.bits(Math.round(unit(o.y) * 1023), 10)
-      w.bits(idx(KINDS, o.kind), 3)
-      const c = COLORS.indexOf(o.color)
-      if (c >= 0) {
-        w.bits(c, 5)
-      } else {
-        w.bits(COLOR_ESCAPE, 5)
-        const hex = /^#?([0-9a-f]{6})$/i.exec(o.color ?? '')
-        w.bits(hex ? parseInt(hex[1], 16) : 0xc94f45, 24)
-      }
-    }
-  }
 
   const strings: Array<[TextKey, string]> = [
     ['to', state.message.to],
@@ -261,7 +246,7 @@ export function encodeState(state: TreeState): string {
   return V3_PREFIX + toBase64Url(w.finish())
 }
 
-/** v2 编码：紧凑数组 + LZString，仅作超多挂饰时的兜底 */
+/** 旧的 v2 编码：紧凑数组 + LZString，仅解码器兼容用 */
 function encodeStateV2(state: TreeState): string {
   const data = {
     v: 2,
@@ -287,21 +272,80 @@ function encodeStateV2(state: TreeState): string {
 
 export function decodeState(payload: string): TreeState | null {
   try {
-    if (payload.startsWith(V3_PREFIX)) return decodeStateV3(payload.slice(1))
+    if (payload.startsWith(V3_PREFIX)) {
+      const r = new BitReader(fromBase64Url(payload.slice(1)))
+      const version = r.bits(4)
+      if (version === V5_VERSION) return decodeStateV5(r)
+      if (version === V4_VERSION) return decodeStateV4(r)
+      if (version === V3_VERSION) return legacyView(decodeStateV3(r))
+      return null
+    }
     const json = LZString.decompressFromEncodedURIComponent(payload)
     if (!json) return null
     const raw = JSON.parse(json)
-    if (raw && Array.isArray(raw.s) && Array.isArray(raw.o)) return fromCompact(raw)
-    return migrate(raw as Partial<TreeState>)
+    if (raw && Array.isArray(raw.s) && Array.isArray(raw.o)) return legacyView(fromCompact(raw))
+    return legacyView(migrate(raw as Partial<TreeState>))
   } catch {
     return null
   }
 }
 
-function decodeStateV3(encoded: string): TreeState | null {
-  const r = new BitReader(fromBase64Url(encoded))
-  if (r.bits(4) !== V3_VERSION) return null
+/** 3D 版字段缺失时的兜底：旧链接按树种映射配色 */
+function legacyView(state: TreeState): TreeState {
+  return {
+    ...state,
+    theme:
+      state.tree.style === 'neon' ? 'blue' : state.tree.style === 'line' ? 'green' : 'mixed',
+    specials: { photo: true, gift: true, card: true, sock: true },
+    photoId: 0,
+    music: 'none',
+  }
+}
 
+function decodeStateV4(r: BitReader): TreeState {
+  return decodeStateHead(r, false)
+}
+
+function decodeStateV5(r: BitReader): TreeState {
+  return decodeStateHead(r, true)
+}
+
+function decodeStateHead(r: BitReader, withMusic: boolean): TreeState {
+  const base = defaultState()
+  const pick = <T,>(list: T[], i: number, fallback: T): T =>
+    list[i] !== undefined ? list[i] : fallback
+
+  const theme = pick(THEMES, r.bits(2), base.theme)
+  const specials: Specials = {
+    photo: r.bits(1) === 1,
+    gift: r.bits(1) === 1,
+    card: r.bits(1) === 1,
+    sock: r.bits(1) === 1,
+  }
+  const photoId = Math.min(7, r.bits(3))
+  const music = withMusic ? pick(MUSICS, r.bits(2), base.music) : 'none'
+
+  const readText = (key: TextKey): string => (r.bits(1) === 1 ? V3_DEFAULTS[key] : r.text())
+  const to = readText('to')
+  const from = readText('from')
+  const text = readText('text')
+  const title = readText('title')
+  const body = readText('body')
+
+  return {
+    ...base,
+    theme,
+    specials,
+    photoId,
+    ornaments: [],
+    stocking: { skin: base.stocking.skin, gift: { kind: 'coupon', title, body } },
+    message: { to, from, text },
+    music,
+    ts: Date.now(),
+  }
+}
+
+function decodeStateV3(r: BitReader): TreeState {
   const base = defaultState()
   const pick = <T,>(list: T[], i: number, fallback: T): T =>
     list[i] !== undefined ? list[i] : fallback
@@ -349,6 +393,7 @@ function decodeStateV3(encoded: string): TreeState | null {
   const body = readText('body')
 
   return {
+    ...base,
     v: SCHEMA_VERSION,
     scene,
     tree,
@@ -390,6 +435,7 @@ function fromCompact(raw: Record<string, unknown>): TreeState {
   const m = Array.isArray(raw.m) ? raw.m : []
 
   return {
+    ...base,
     v: SCHEMA_VERSION,
     scene: {
       bg: pick(SCENES, s[0], base.scene.bg),
@@ -425,6 +471,9 @@ export function migrate(raw: Partial<TreeState>): TreeState {
   const base = defaultState()
   const merged: TreeState = {
     v: SCHEMA_VERSION,
+    theme: raw.theme ?? base.theme,
+    specials: { ...base.specials, ...(raw.specials ?? {}) },
+    photoId: typeof raw.photoId === 'number' ? raw.photoId : base.photoId,
     scene: { ...base.scene, ...(raw.scene ?? {}) },
     tree: { ...base.tree, ...(raw.tree ?? {}) },
     ornaments: Array.isArray(raw.ornaments) ? raw.ornaments : base.ornaments,

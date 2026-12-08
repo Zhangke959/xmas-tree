@@ -4,6 +4,17 @@ export type SceneId = 'snowforest' | 'cozyroom' | 'aurora' | 'starry' | 'pure'
 export type SnowLevel = 'none' | 'light' | 'heavy'
 export type TreeStyle = 'classic' | 'neon' | 'candy' | 'line'
 export type Topper = 'star' | 'angel' | 'none'
+export type TreeTheme = 'pink' | 'blue' | 'green' | 'mixed'
+export interface Specials {
+  /** 相框（点开看照片） */
+  photo: boolean
+  /** 礼物盒（点开看礼物） */
+  gift: boolean
+  /** 贺卡（点开看祝福） */
+  card: boolean
+  /** 袜子 */
+  sock: boolean
+}
 export type OrnamentKind =
   | 'bauble'
   | 'bell'
@@ -40,6 +51,12 @@ export interface Message {
 
 export interface TreeState {
   v: number
+  /** 3D 粒子树配色 */
+  theme: TreeTheme
+  /** 树上的特殊挂饰开关 */
+  specials: Specials
+  /** 相框照片索引（对应 PHOTOS 预设） */
+  photoId: number
   scene: { bg: SceneId; palette: PaletteId; snow: SnowLevel }
   tree: { style: TreeStyle; topper: Topper; size: number }
   ornaments: Ornament[]
@@ -76,6 +93,13 @@ export const TREE_META: { id: TreeStyle; label: string }[] = [
   { id: 'neon', label: '霓虹' },
   { id: 'candy', label: '糖果' },
   { id: 'line', label: '线稿' },
+]
+
+export const THEME_META: { id: TreeTheme; label: string; hint: string }[] = [
+  { id: 'pink', label: '粉心', hint: '粉色粒子 · 爱心开场' },
+  { id: 'blue', label: '冰蓝', hint: '蓝色系粒子' },
+  { id: 'green', label: '松绿', hint: '绿色系粒子' },
+  { id: 'mixed', label: '流光', hint: '蓝绿金混色' },
 ]
 
 export const PALETTE_COLORS: Record<PaletteId, string[]> = {

@@ -34,6 +34,9 @@ export function defaultState(): TreeState {
   ]
   return {
     v: SCHEMA_VERSION,
+    theme: 'pink',
+    specials: { photo: true, gift: true, card: true, sock: true },
+    photoId: 0,
     scene: { bg: 'snowforest', palette: 'warm', snow: 'light' },
     tree: { style: 'classic', topper: 'star', size: 1 },
     ornaments: spots.map(([kind, x, y], i) =>

@@ -1,409 +1,249 @@
-import { useState } from 'react'
-import type { GiftKind, MusicId, OrnamentKind, PaletteId, SceneId, SnowLevel, TreeStyle, Topper } from '../state/schema'
-import {
-  MUSIC_META,
-  ORNAMENT_META,
-  PALETTE_COLORS,
-  SCENE_META,
-  STOCKING_SKINS,
-  TREE_META,
-} from '../state/schema'
-import { useEditor } from '../state/store'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { MUSIC_META, THEME_META, type MusicId, type TreeTheme } from '../state/schema'
+import { resetDraft, useEditor } from '../state/store'
 import { buildShareUrl } from '../state/codec'
-import Tree from '../render/tree'
-import { Scene } from '../render/scene'
-import Snow from '../render/snow'
-import { OrnamentIcon } from '../render/ornaments'
 import { music } from '../lib/music'
+import { TreeScene } from '../render3d/TreeScene'
 import ShareSheet from './share-sheet'
 
-type Tab = 'scene' | 'tree' | 'orn' | 'sock' | 'msg' | 'music'
+type Tab = 'theme' | 'card' | 'music'
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'scene', label: '场景' },
-  { id: 'tree', label: '树' },
-  { id: 'orn', label: '挂饰' },
-  { id: 'sock', label: '袜子' },
-  { id: 'msg', label: '祝福' },
+  { id: 'theme', label: '配色' },
+  { id: 'card', label: '贺卡' },
   { id: 'music', label: '音乐' },
 ]
 
-const SNOW_OPTIONS: { id: SnowLevel; label: string }[] = [
-  { id: 'none', label: '不下' },
-  { id: 'light', label: '小雪' },
-  { id: 'heavy', label: '大雪' },
-]
-
-const TOPPER_OPTIONS: { id: Topper; label: string }[] = [
-  { id: 'star', label: '星星' },
-  { id: 'angel', label: '天使' },
-  { id: 'none', label: '留空' },
-]
-
-const GIFT_OPTIONS: { id: GiftKind; label: string }[] = [
-  { id: 'text', label: '一段话' },
-  { id: 'coupon', label: '兑换券' },
-  { id: 'draw', label: '盲盒' },
-]
-
-const PLACEHOLDER: Record<GiftKind, string> = {
-  text: '写下只给 TA 的一句话，拆开袜子才会看到。',
-  coupon: '凭此券可以兑换：\n· 一个随时可以打扰的拥抱\n· 一顿你点菜的火锅\n· 一次说走就走的散步',
-  draw: '用英文竖线 | 隔开每一个选项：\n给你一个拥抱|请你喝一杯热可可|陪你看一场电影|你可以许一个愿望',
-}
-
-function randomSpot(): { x: number; y: number } {
-  const t = Math.random()
-  const y = 0.3 + t * 0.5
-  const half = (0.38 * (y - 0.138)) / 0.739
-  const x = 0.5 + (Math.random() * 2 - 1) * half * 0.66
-  return { x, y }
-}
+const TO_MAX = 16
+const FROM_MAX = 16
+const TEXT_MAX = 60
 
 export default function Editor({ onPreview }: { onPreview: () => void }) {
   const state = useEditor((s) => s.state)
   const update = useEditor((s) => s.update)
-  const addOrnament = useEditor((s) => s.addOrnament)
-  const moveOrnament = useEditor((s) => s.moveOrnament)
-  const removeOrnament = useEditor((s) => s.removeOrnament)
 
-  const [tab, setTab] = useState<Tab>('scene')
+  const [tab, setTab] = useState<Tab>('theme')
   const [shareOpen, setShareOpen] = useState(false)
-  const [url, setUrl] = useState('')
+  const [seed, setSeed] = useState(0)
+  const [armed, setArmed] = useState(false)
+  const [previewing, setPreviewing] = useState<MusicId | null>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const sceneRef = useRef<TreeScene | null>(null)
 
-  const setScene = (patch: Partial<typeof state.scene>) =>
-    update((s) => ({ ...s, scene: { ...s.scene, ...patch } }))
-  const setTree = (patch: Partial<typeof state.tree>) =>
-    update((s) => ({ ...s, tree: { ...s.tree, ...patch } }))
-  const setStocking = (patch: Partial<typeof state.stocking>) =>
-    update((s) => ({ ...s, stocking: { ...s.stocking, ...patch } }))
-  const setGift = (patch: Partial<typeof state.stocking.gift>) =>
-    update((s) => ({ ...s, stocking: { ...s.stocking, gift: { ...s.stocking.gift, ...patch } } }))
+  const url = useMemo(() => buildShareUrl(state), [state])
+  const themeMeta = THEME_META.find((t) => t.id === state.theme) ?? THEME_META[0]
+
+  const setTheme = (theme: TreeTheme) => update((s) => ({ ...s, theme }))
   const setMessage = (patch: Partial<typeof state.message>) =>
     update((s) => ({ ...s, message: { ...s.message, ...patch } }))
 
-  const openShare = () => {
-    setUrl(buildShareUrl(useEditor.getState().state))
-    setShareOpen(true)
+  useEffect(() => {
+    if (!armed) return
+    const timer = window.setTimeout(() => setArmed(false), 3200)
+    return () => window.clearTimeout(timer)
+  }, [armed])
+
+  const startOver = () => {
+    if (!armed) {
+      setArmed(true)
+      return
+    }
+    resetDraft()
+    setArmed(false)
+    setSeed((v) => v + 1)
   }
 
-  const scatter = () => {
-    const kinds = Object.keys(ORNAMENT_META) as OrnamentKind[]
-    for (let i = 0; i < 5; i++) {
-      const { x, y } = randomSpot()
-      addOrnament(kinds[Math.floor(Math.random() * kinds.length)], x, y)
+  const chooseMusic = (id: MusicId) => {
+    update((s) => ({ ...s, music: id }))
+    if (id === 'none') {
+      music.stop()
+      setPreviewing(null)
+      return
     }
+    music.play(id)
+    setPreviewing(id)
   }
+
+  useEffect(() => {
+    if (tab === 'music') return
+    music.stop()
+    setPreviewing(null)
+  }, [tab])
+
+  useEffect(() => () => music.stop(), [])
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    let scene: TreeScene | undefined
+    try {
+      scene = new TreeScene({ canvas, theme: state.theme })
+      sceneRef.current = scene
+    } catch {
+      // WebGL 不可用
+    }
+    return () => {
+      scene?.dispose()
+      sceneRef.current = null
+    }
+    // 换配色或重排时重建整棵树（开场动画从头放一遍）
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.theme, seed])
 
   return (
     <div className="app">
-      <header className="topbar">
+      <header className="editor-head">
         <div className="brand">
-          <span className="brand-mark">🎄</span>
-          <div className="brand-text">
+          <span className="brand-mark">✦</span>
+          <div>
             <h1>种一棵圣诞树</h1>
-            <p>
-              {SCENE_META.find((s) => s.id === state.scene.bg)?.label} · {state.ornaments.length} 个挂饰
-            </p>
+            <p className="sub">3D 粒子 · {themeMeta.label}</p>
           </div>
         </div>
-        <div className="top-actions">
-          <button className="btn ghost" onClick={onPreview}>
+        <div className="head-actions">
+          <button className="btn btn-ghost" onClick={onPreview} title="预览收礼页">
             预览
           </button>
-          <button className="btn primary" onClick={openShare}>
+          <button className="btn btn-primary" onClick={() => setShareOpen(true)}>
             分享
           </button>
         </div>
       </header>
 
-      <main className="stage">
-        <div className="stage-inner">
-          <Scene scene={state.scene} />
-          <Snow level={state.scene.snow} />
-          <div className="tree-slot">
-            <Tree state={state} mode="edit" onMove={moveOrnament} onRemove={removeOrnament} />
-          </div>
-        </div>
-        <p className="stage-hint">拖动挂饰换个位置 · 双击摘下来</p>
-      </main>
+      <div className="stage stage3d">
+        <canvas ref={canvasRef} className="stage3d-canvas" />
+        <div className="stage3d-badge">3D 粒子 · 实时预览</div>
+        <button
+          className="stage3d-reroll"
+          onClick={() => setSeed((v) => v + 1)}
+          title="换一个粒子排列"
+          aria-label="重新生成"
+        >
+          🎲
+        </button>
+      </div>
 
       <section className="panel">
-        <nav className="tabs" role="tablist">
+        <div className="tabs" role="tablist">
           {TABS.map((t) => (
             <button
               key={t.id}
-              role="tab"
-              aria-selected={tab === t.id}
               className={`tab ${tab === t.id ? 'active' : ''}`}
               onClick={() => setTab(t.id)}
+              role="tab"
+              aria-selected={tab === t.id}
             >
               {t.label}
             </button>
           ))}
-        </nav>
+        </div>
 
         <div className="panel-body">
-          {tab === 'scene' && (
+          {tab === 'theme' && (
             <>
-              <div className="field">
-                <label>背景</label>
-                <div className="thumb-rail">
-                  {SCENE_META.map((s) => (
-                    <button
-                      key={s.id}
-                      className={`thumb scene-mini scene-mini-${s.id} ${
-                        state.scene.bg === s.id ? 'active' : ''
-                      }`}
-                      onClick={() => setScene({ bg: s.id as SceneId })}
-                    >
-                      <span>{s.label}</span>
-                    </button>
-                  ))}
-                </div>
+              <h3>选一种颜色</h3>
+              <div className="theme-grid">
+                {THEME_META.map((t) => (
+                  <button
+                    key={t.id}
+                    className={`theme-card ${state.theme === t.id ? 'active' : ''}`}
+                    onClick={() => setTheme(t.id)}
+                  >
+                    <span className={`theme-dot theme-dot-${t.id}`} />
+                    <span className="theme-name">{t.label}</span>
+                    <span className="theme-desc">{t.hint}</span>
+                  </button>
+                ))}
               </div>
-              <div className="row">
-                <div className="field">
-                  <label>落雪</label>
-                  <Segmented
-                    options={SNOW_OPTIONS}
-                    value={state.scene.snow}
-                    onChange={(v) => setScene({ snow: v })}
-                  />
-                </div>
-                <div className="field">
-                  <label>挂饰配色</label>
-                  <div className="palette-rail">
-                    {(Object.keys(PALETTE_COLORS) as PaletteId[]).map((p) => {
-                      const c = PALETTE_COLORS[p]
-                      return (
-                        <button
-                          key={p}
-                          className={`palette ${state.scene.palette === p ? 'active' : ''}`}
-                          style={{ background: `linear-gradient(135deg, ${c[0]}, ${c[1]}, ${c[3]})` }}
-                          onClick={() => setScene({ palette: p })}
-                          aria-label={p}
-                        />
-                      )
-                    })}
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-
-          {tab === 'tree' && (
-            <>
-              <div className="field">
-                <label>树的样子</label>
-                <div className="chip-rail">
-                  {TREE_META.map((t) => (
-                    <button
-                      key={t.id}
-                      className={`chip ${state.tree.style === t.id ? 'active' : ''}`}
-                      onClick={() => setTree({ style: t.id as TreeStyle })}
-                    >
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="row">
-                <div className="field">
-                  <label>树顶</label>
-                  <Segmented
-                    options={TOPPER_OPTIONS}
-                    value={state.tree.topper}
-                    onChange={(v) => setTree({ topper: v })}
-                  />
-                </div>
-                <div className="field grow">
-                  <label>大小</label>
-                  <input
-                    type="range"
-                    min={0.82}
-                    max={1.12}
-                    step={0.01}
-                    value={state.tree.size}
-                    onChange={(e) => setTree({ size: Number(e.target.value) })}
-                  />
-                </div>
-              </div>
-            </>
-          )}
-
-          {tab === 'orn' && (
-            <>
-              <div className="field">
-                <label>点一下，挂上去</label>
-                <div className="orn-grid">
-                  {(Object.keys(ORNAMENT_META) as OrnamentKind[]).map((kind) => (
-                    <button
-                      key={kind}
-                      className="orn-btn"
-                      onClick={() => {
-                        const { x, y } = randomSpot()
-                        addOrnament(kind, x, y)
-                      }}
-                    >
-                      <OrnamentIcon kind={kind} color={ORNAMENT_META[kind].color} />
-                      <span>{ORNAMENT_META[kind].label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="row between">
-                <p className="muted">已挂 {state.ornaments.length} 个，拖动可以挪位置。</p>
-                <button className="btn small" onClick={scatter}>
-                  随机撒一把
+              <div className="reset-row">
+                <span className="autosave-note">改动自动存在这台设备上</span>
+                <button className={`reset-link ${armed ? 'armed' : ''}`} onClick={startOver}>
+                  {armed ? '再点一下，清空重来' : '从一棵新的树开始'}
                 </button>
               </div>
             </>
           )}
 
-          {tab === 'sock' && (
+          {tab === 'card' && (
             <>
+              <h3>写一张贺卡</h3>
               <div className="row">
-                <div className="field">
-                  <label>袜子颜色</label>
-                  <div className="chip-rail">
-                    {STOCKING_SKINS.map((s) => (
-                      <button
-                        key={s.id}
-                        className={`chip chip-dot ${state.stocking.skin === s.id ? 'active' : ''}`}
-                        onClick={() => setStocking({ skin: s.id })}
-                      >
-                        <i style={{ background: s.body }} />
-                        {s.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <div className="field">
-                <label>礼物形式</label>
-                <Segmented options={GIFT_OPTIONS} value={state.stocking.gift.kind} onChange={(v) => setGift({ kind: v })} />
-              </div>
-              <div className="field">
-                <label>礼物标题</label>
-                <input
-                  className="input"
-                  value={state.stocking.gift.title}
-                  maxLength={24}
-                  placeholder="比如：圣诞快乐，先拆袜子"
-                  onChange={(e) => setGift({ title: e.target.value })}
-                />
-              </div>
-              <div className="field">
-                <label>袜子里的内容</label>
-                <textarea
-                  className="input area"
-                  value={state.stocking.gift.body}
-                  placeholder={PLACEHOLDER[state.stocking.gift.kind]}
-                  onChange={(e) => setGift({ body: e.target.value })}
-                />
-              </div>
-            </>
-          )}
-
-          {tab === 'msg' && (
-            <>
-              <div className="row">
-                <div className="field">
-                  <label>送给</label>
+                <label className="field">
+                  <span className="field-label">致</span>
                   <input
-                    className="input"
                     value={state.message.to}
-                    maxLength={16}
-                    placeholder="TA 的名字"
+                    maxLength={TO_MAX}
                     onChange={(e) => setMessage({ to: e.target.value })}
+                    placeholder="你"
                   />
-                </div>
-                <div className="field">
-                  <label>署名</label>
+                </label>
+                <label className="field">
+                  <span className="field-label">署名</span>
                   <input
-                    className="input"
                     value={state.message.from}
-                    maxLength={16}
-                    placeholder="你的名字"
+                    maxLength={FROM_MAX}
                     onChange={(e) => setMessage({ from: e.target.value })}
+                    placeholder="我"
                   />
-                </div>
+                </label>
               </div>
-              <div className="field">
-                <label>写在树上的话</label>
+              <label className="field">
+                <span className="field-label">祝福</span>
                 <textarea
-                  className="input area"
+                  rows={3}
                   value={state.message.text}
-                  maxLength={120}
-                  placeholder="一句话，让 TA 打开就想笑。"
+                  maxLength={TEXT_MAX}
                   onChange={(e) => setMessage({ text: e.target.value })}
+                  placeholder="圣诞快乐，愿这棵树替我把一整年的好运都挂在你身上。"
                 />
-              </div>
+                <span className="counter">
+                  {state.message.text.length}/{TEXT_MAX}
+                </span>
+              </label>
             </>
           )}
 
           {tab === 'music' && (
             <>
-              <div className="music-list">
+              <h3>收礼时放一首曲子</h3>
+              <p className="hint">点一下试听。收礼人打开后自己点右下角的音符开关，音乐才会响。</p>
+              <div className="music-options">
                 {MUSIC_META.map((m) => (
                   <button
                     key={m.id}
-                    className={`music-row ${state.music === m.id ? 'active' : ''}`}
-                    onClick={() => update((s) => ({ ...s, music: m.id as MusicId }))}
+                    className={`music-option ${state.music === m.id ? 'active' : ''}`}
+                    onClick={() => chooseMusic(m.id)}
                   >
-                    <span className="music-note">♪</span>
-                    <span className="music-label">{m.label}</span>
-                    {state.music === m.id && <span className="music-check">播放</span>}
+                    <span className="music-option-icon">{m.id === 'none' ? '🔇' : '♪'}</span>
+                    <span className="music-option-label">{m.label}</span>
+                    {previewing === m.id && <span className="music-option-live">播放中</span>}
                   </button>
                 ))}
               </div>
-              <div className="row between">
-                <p className="muted">
-                  {state.music === 'none' ? '对方打开时不会出声。' : '对方点开链接后，点一下音乐按钮才会播放。'}
-                </p>
-                {state.music !== 'none' && (
-                  <button
-                    className="btn small"
-                    onClick={() => {
-                      music.play(state.music)
-                      window.setTimeout(() => music.stop(), 7000)
-                    }}
-                  >
-                    试听 7 秒
-                  </button>
-                )}
-              </div>
+              <p className="tiny music-synth-note">
+                现阶段的曲子由浏览器实时合成，不加载音频文件；换真实 MP3 等你挑好歌再说。
+              </p>
             </>
           )}
         </div>
       </section>
 
-      <ShareSheet open={shareOpen} url={url} onClose={() => setShareOpen(false)} />
-    </div>
-  )
-}
-
-function Segmented<T extends string>({
-  options,
-  value,
-  onChange,
-}: {
-  options: { id: T; label: string }[]
-  value: T
-  onChange: (v: T) => void
-}) {
-  return (
-    <div className="segmented">
-      {options.map((o) => (
-        <button
-          key={o.id}
-          className={value === o.id ? 'active' : ''}
-          onClick={() => onChange(o.id)}
-        >
-          {o.label}
+      <footer className="actions">
+        <button className="btn btn-ghost" onClick={onPreview}>
+          预览
         </button>
-      ))}
+        <button className="btn btn-primary" onClick={() => setShareOpen(true)}>
+          分享这棵树
+        </button>
+      </footer>
+
+      <ShareSheet
+        open={shareOpen}
+        url={url}
+        state={state}
+        captureTree={() => sceneRef.current?.snapshot() ?? ''}
+        onClose={() => setShareOpen(false)}
+      />
     </div>
   )
 }
