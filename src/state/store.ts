@@ -1,89 +1,52 @@
-import { create } from 'zustand'
-import type { Ornament, TreeState } from './schema'
-import { PALETTE_COLORS, SCHEMA_VERSION } from './schema'
-import { defaultState, makeOrnament } from './defaults'
-import { migrate } from './codec'
+import { create } from 'zustand';
+import type { CardState } from './schema';
+import { defaultCard, normalizeCard } from './defaults';
 
-interface EditorStore {
-  state: TreeState
-  setState: (s: TreeState) => void
-  update: (fn: (s: TreeState) => TreeState) => void
-  addOrnament: (kind: Ornament['kind'], x: number, y: number, color?: string) => void
-  moveOrnament: (id: string, x: number, y: number) => void
-  removeOrnament: (id: string) => void
-}
+const STORAGE_KEY = 'xmas:card:v2';
 
-const DRAFT_KEY = 'xmas:draft:v4'
-
-/** 读草稿：坏了就当没有，永远不阻塞编辑器 */
-function readDraft(): TreeState | null {
+function readDraft(): CardState {
   try {
-    const raw = localStorage.getItem(DRAFT_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as Partial<TreeState> | null
-    if (!parsed || typeof parsed !== 'object' || parsed.v !== SCHEMA_VERSION) return null
-    return migrate(parsed)
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultCard();
+    return normalizeCard(JSON.parse(raw) as Partial<CardState>);
   } catch {
-    return null
+    return defaultCard();
   }
 }
 
-export const useEditor = create<EditorStore>((set, get) => ({
-  state: readDraft() ?? defaultState(),
-  setState: (s) => set({ state: s }),
-  update: (fn) => set({ state: fn(get().state) }),
-  addOrnament: (kind, x, y, color) =>
-    set((store) => ({
-      state: {
-        ...store.state,
-        ornaments: [
-          ...store.state.ornaments,
-          makeOrnament(kind, x, y, color ?? randomColor(store.state)),
-        ],
-      },
-    })),
-  moveOrnament: (id, x, y) =>
-    set((store) => ({
-      state: {
-        ...store.state,
-        ornaments: store.state.ornaments.map((o) => (o.id === id ? { ...o, x, y } : o)),
-      },
-    })),
-  removeOrnament: (id) =>
-    set((store) => ({
-      state: {
-        ...store.state,
-        ornaments: store.state.ornaments.filter((o) => o.id !== id),
-      },
-    })),
-}))
+type CardStore = {
+  card: CardState;
+  patch: (next: Partial<CardState>) => void;
+  reset: () => void;
+};
 
-/** 草稿自动保存：没有「保存」按钮，改完就算数 */
-let saveTimer: number | undefined
-useEditor.subscribe((s) => {
-  window.clearTimeout(saveTimer)
-  saveTimer = window.setTimeout(() => {
+let pending: number | null = null;
+
+function persist(card: CardState) {
+  if (pending !== null) window.clearTimeout(pending);
+  pending = window.setTimeout(() => {
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...s.state, ts: Date.now() }))
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(card));
     } catch {
-      /* 隐私模式 / 配额满：忽略 */
+      /* private mode / quota: the draft simply does not survive a reload */
     }
-  }, 250)
-})
-
-/** 清空本地草稿并回到默认的树 */
-export function resetDraft(): TreeState {
-  try {
-    localStorage.removeItem(DRAFT_KEY)
-  } catch {
-    /* ignore */
-  }
-  const fresh = defaultState()
-  useEditor.setState({ state: fresh })
-  return fresh
+  }, 220);
 }
 
-export function randomColor(state: TreeState): string {
-  const colors = PALETTE_COLORS[state.scene.palette]
-  return colors[Math.floor(Math.random() * colors.length)]
-}
+export const useCard = create<CardStore>((set) => {
+  const card = typeof window === 'undefined' ? defaultCard() : readDraft();
+  return {
+    card,
+    patch: (next) =>
+      set((state) => {
+        const merged = normalizeCard({ ...state.card, ...next });
+        persist(merged);
+        return { card: merged };
+      }),
+    reset: () => {
+      const fresh = defaultCard();
+      persist(fresh);
+      set({ card: fresh });
+    },
+  };
+});

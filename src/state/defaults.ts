@@ -1,61 +1,40 @@
-import type { Ornament, TreeState } from './schema'
-import { PALETTE_COLORS, SCHEMA_VERSION } from './schema'
+import type { CardState } from './schema';
+import { TEXT_LIMIT } from './schema';
 
-export function uid(): string {
-  return Math.random().toString(36).slice(2, 7)
-}
+export const DEFAULT_MESSAGE = '愿这棵树替我把一整年的好运，都挂在你身上。';
 
-export function makeOrnament(
-  kind: Ornament['kind'],
-  x: number,
-  y: number,
-  color?: string,
-): Ornament {
-  return { id: uid(), kind, x, y, color: color ?? '#c94f45' }
-}
+export const DEFAULT_FROM = '';
 
-export function defaultState(): TreeState {
-  const colors = PALETTE_COLORS.warm
-  const spots: Array<[Ornament['kind'], number, number]> = [
-    ['bauble', 0.34, 0.3],
-    ['bauble', 0.63, 0.34],
-    ['bell', 0.46, 0.41],
-    ['cane', 0.58, 0.49],
-    ['gift', 0.34, 0.57],
-    ['cookie', 0.64, 0.6],
-    ['snowflake', 0.49, 0.66],
-    ['bauble', 0.27, 0.71],
-    ['star', 0.71, 0.76],
-    ['bauble', 0.5, 0.83],
-    ['light', 0.4, 0.47],
-    ['light', 0.61, 0.44],
-    ['light', 0.45, 0.74],
-    ['light', 0.57, 0.79],
-  ]
+export function defaultCard(): CardState {
   return {
-    v: SCHEMA_VERSION,
-    theme: 'pink',
-    specials: { photo: true, gift: true, card: true, sock: true },
-    photoId: 0,
-    scene: { bg: 'snowforest', palette: 'warm', snow: 'light' },
-    tree: { style: 'classic', topper: 'star', size: 1 },
-    ornaments: spots.map(([kind, x, y], i) =>
-      makeOrnament(kind, x, y, colors[i % colors.length]),
-    ),
-    stocking: {
-      skin: 'classic',
-      gift: {
-        kind: 'coupon',
-        title: '藏在袜子里的礼物',
-        body: '一张「随时找我」券：想聊天、想吃饭、想骂人，都算数。永久有效。',
-      },
-    },
-    message: {
-      to: '你',
-      from: '我',
-      text: '圣诞快乐！愿这棵树替我把一整年的好运，都挂在你身上。',
-    },
+    palette: 'aurora',
+    to: '',
+    from: DEFAULT_FROM,
+    text: DEFAULT_MESSAGE,
     music: 'jingle',
     ts: Date.now(),
-  }
+  };
+}
+
+const clip = (value: unknown, limit: number, fallback: string): string => {
+  if (typeof value !== 'string') return fallback;
+  return value.replace(/\r\n?/g, '\n').slice(0, limit);
+};
+
+/** Never trust the hash or localStorage: everything that reaches React is normalised. */
+export function normalizeCard(raw: Partial<CardState> | null | undefined): CardState {
+  const base = defaultCard();
+  if (!raw || typeof raw !== 'object') return base;
+  const music = raw.music;
+  return {
+    palette: typeof raw.palette === 'string' && raw.palette ? raw.palette : base.palette,
+    to: clip(raw.to, TEXT_LIMIT.name, base.to),
+    from: clip(raw.from, TEXT_LIMIT.name, base.from),
+    text: clip(raw.text, TEXT_LIMIT.message, base.text),
+    music:
+      music === 'jingle' || music === 'waltz' || music === 'silent' || music === 'none'
+        ? music
+        : base.music,
+    ts: typeof raw.ts === 'number' && Number.isFinite(raw.ts) ? raw.ts : Date.now(),
+  };
 }

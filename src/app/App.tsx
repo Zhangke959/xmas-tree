@@ -1,42 +1,29 @@
-import { useEffect, useState } from 'react'
-import type { TreeState } from '../state/schema'
-import { decodeState, parsePayloadFromHash } from '../state/codec'
-import { useEditor } from '../state/store'
-import Editor from '../features/editor'
-import Viewer from '../features/viewer'
+import { useEffect, useState } from 'react';
+import { Editor } from '../features/editor';
+import { Viewer } from '../features/viewer';
+import { decodeCard, parsePayloadFromHash } from '../state/codec';
+import type { CardState } from '../state/schema';
 
-function readShared(): TreeState | null {
-  const payload = parsePayloadFromHash(window.location.hash)
-  return payload ? decodeState(payload) : null
-}
-
-function Preview({ onClose }: { onClose: () => void }) {
-  const state = useEditor((s) => s.state)
-  return (
-    <div className="preview-layer">
-      <Viewer state={state} preview onClose={onClose} />
-    </div>
-  )
+function readRoute(): { mode: 'view' | 'edit'; card: CardState | null } {
+  const payload = parsePayloadFromHash(window.location.hash);
+  if (!payload) return { mode: 'edit', card: null };
+  const card = decodeCard(payload);
+  return card ? { mode: 'view', card } : { mode: 'edit', card: null };
 }
 
 export default function App() {
-  const [shared, setShared] = useState<TreeState | null>(readShared)
-  const [previewing, setPreviewing] = useState(false)
+  const [route, setRoute] = useState(readRoute);
 
   useEffect(() => {
-    const onHash = () => setShared(readShared())
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
-  }, [])
+    const sync = () => setRoute(readRoute());
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
 
-  if (shared) {
-    return <Viewer state={shared} />
+  if (route.mode === 'view' && route.card) {
+    // The shared card stays read-only: no way into the editor from a gift link.
+    return <Viewer state={route.card} />;
   }
 
-  return (
-    <>
-      <Editor onPreview={() => setPreviewing(true)} />
-      {previewing && <Preview onClose={() => setPreviewing(false)} />}
-    </>
-  )
+  return <Editor />;
 }

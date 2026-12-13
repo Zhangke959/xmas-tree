@@ -1,76 +1,74 @@
-import { useEffect, useRef, useState } from 'react'
-import type { TreeState } from '../state/schema'
-import { music } from '../lib/music'
-import { TreeScene } from '../render3d/TreeScene'
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { music } from '../lib/music';
+import { findPalette } from '../scene/palettes';
+import type { CardState } from '../state/schema';
+import { SceneHost, type StageApi } from './scene-host';
 
-interface ViewerProps {
-  state: TreeState
-  preview?: boolean
-  onClose?: () => void
-}
+type Props = {
+  state: CardState;
+  preview?: boolean;
+  onClose?: () => void;
+  onReady?: (api: StageApi) => void;
+  /** Editing on a phone: hide the baked greeting so the wish text has room. */
+  compact?: boolean;
+};
 
-export function Viewer({ state, preview = false, onClose }: ViewerProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [musicOn, setMusicOn] = useState(false)
-
-  const toggleMusic = () => setMusicOn((on) => !on)
+/**
+ * The card as the receiver sees it: a full-bleed aurora tree with the wish laid
+ * over the lower third, sized by the same aspect buckets the renderer uses.
+ */
+export function Viewer({ state, preview = false, onClose, onReady, compact }: Props) {
+  const palette = findPalette(state.palette);
+  const [sound, setSound] = useState(state.music !== 'none');
+  const startedRef = useRef(false);
 
   useEffect(() => {
-    if (musicOn && state.music !== 'none') music.play(state.music)
-    else music.stop()
-  }, [state.music, musicOn])
-
-  useEffect(() => () => music.stop(), [])
+    if (state.music === 'none' && sound) setSound(false);
+  }, [state.music, sound]);
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    let scene: TreeScene | undefined
-    try {
-      scene = new TreeScene({ canvas, theme: state.theme })
-    } catch {
-      // WebGL 不可用：保留渐变背景
+    if (!preview && sound && !startedRef.current) {
+      startedRef.current = true;
+      music.play(state.music);
     }
-    return () => scene?.dispose()
-  }, [state.theme])
+    return () => {
+      if (!preview) music.stop();
+    };
+  }, [preview, sound, state.music]);
+
+  const toggleSound = useCallback(() => {
+    setSound((current) => {
+      const next = !current;
+      if (next) music.play(state.music);
+      else music.stop();
+      return next;
+    });
+  }, [state.music]);
 
   return (
-    <div className={`viewer viewer3d ${preview ? 'viewer-preview' : ''}`}>
-      <div className="scene3d">
-        <canvas ref={canvasRef} className="tree-canvas3d" />
-        <div className="scene3d-glow" />
-        {preview && (
-          <div className="top3d">
-            <div className="chip3d">
-              <span>✦</span> 预览模式
-            </div>
-            <button className="ghost3d" onClick={onClose}>
-              回到编辑
-            </button>
-          </div>
-        )}
-
-        {state.music !== 'none' && (
-          <button
-            className={`music-toggle ${musicOn ? 'on' : ''}`}
-            onClick={toggleMusic}
-            aria-label={musicOn ? '关闭背景音乐' : '播放背景音乐'}
-            title={musicOn ? '关闭背景音乐' : '播放背景音乐'}
-          >
-            {musicOn ? '♫' : '♪'}
-          </button>
-        )}
-      </div>
-
-      {(state.message.text || state.message.to) && (
-        <div className="viewer-note">
-          <p className="viewer-note-to">致 {state.message.to || '你'}</p>
-          <p className="viewer-note-text">{state.message.text}</p>
-          <p className="viewer-note-sign">—— {state.message.from || '我'}</p>
+    <div className={preview ? 'viewer is-preview' : 'viewer'}>
+      <SceneHost palette={palette} compact={compact} onReady={onReady}>
+        <div className="wish" aria-live="polite">
+          {state.to.trim() ? <p className="wish-to">致 {state.to.trim()}</p> : null}
+          {state.text.trim() ? <p className="wish-text">{state.text.trim()}</p> : null}
+          {state.from.trim() ? <p className="wish-from">—— {state.from.trim()}</p> : null}
         </div>
-      )}
+      </SceneHost>
+      {state.music !== 'none' ? (
+        <button
+          type="button"
+          className={sound ? 'sound-toggle is-on' : 'sound-toggle'}
+          onClick={toggleSound}
+          aria-label={sound ? '关闭音乐' : '播放音乐'}
+        >
+          <span aria-hidden="true">{sound ? '♪' : '♪̸'}</span>
+        </button>
+      ) : null}
+      {preview && onClose ? (
+        <button type="button" className="preview-close" onClick={onClose} aria-label="关闭预览">
+          ×
+        </button>
+      ) : null}
     </div>
-  )
+  );
 }
-
-export default Viewer
