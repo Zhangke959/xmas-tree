@@ -12,10 +12,11 @@
 
 ## 在线地址
 
-- 应用：https://donk.ccwu.cc/
-- 示例（别人送你的树）：https://donk.ccwu.cc/#/t/~ZCw
+- 应用：https://surprisetree.xyz/
+- 示例（别人送你的树）：https://surprisetree.xyz/#/t/~ZCw
 
-站点部署在 GitHub Pages 上，自定义域名 `donk.ccwu.cc`（DNS 在 dnshe，CNAME → `zhangke959.github.io`）。
+站点部署在 GitHub Pages 上，自定义域名 `surprisetree.xyz`（DNS 在阿里云云解析：
+`@` 四条 A 记录指向 GitHub Pages 的 185.199.108/109/110/111.153，`www` CNAME → `zhangke959.github.io`）。
 每次 push 到 `main`，GitHub Actions 会自动构建并发布到 Pages（见 `.github/workflows/deploy.yml`）。
 
 ## 制作与收礼
@@ -83,7 +84,7 @@ npm run preview  # 本地预览构建产物
 src/
   app/App.tsx             hash 路由：编辑 ⇄ 收礼页（#/t/...）
   features/editor.tsx     编辑器（配色 / 祝福 / 音乐 + 分享 + 重置）
-  features/viewer.tsx     收礼页（全屏树 + 祝福 + 音乐开关 + 「我也要种一棵」）
+  features/viewer.tsx     收礼页（全屏树 + 祝福 + 音乐开关，只读）
   features/scene-host.tsx 场景的 React 包装（生命周期、配色切换、截图）
   features/share-sheet.tsx 分享面板（链接 + 二维码 + 海报 + 系统分享）
   scene/aurora.ts         渲染器：星、粒子树、灯带、极光天幕、挂饰、题字（约 3000 行原生 WebGL/Canvas）
