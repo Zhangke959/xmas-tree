@@ -220,6 +220,15 @@ button {
   aspect-ratio: 1.6;
 }
 
+/* keeps the layout still while the accept pill appears */
+.reveal-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  width: 100%;
+}
+
 .reveal-top {
   margin: 0;
   font-size: 12px;
@@ -271,6 +280,17 @@ button {
     0 2px 0 rgba(255, 255, 255, .55);
 }
 
+/* a hairline inner frame keeps the paper looking printed rather than plain */
+.env-back::after {
+  content: '';
+  position: absolute;
+  inset: 15px;
+  border-radius: 12px;
+  border: 1px solid rgba(203, 118, 156, .22);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55);
+  pointer-events: none;
+}
+
 .env-back::after {
   content: '';
   position: absolute;
@@ -304,6 +324,16 @@ button {
   backface-visibility: hidden;
   box-shadow: 0 14px 24px rgba(214, 96, 140, .3);
   transition: transform .72s cubic-bezier(.34, .9, .2, 1) .06s;
+}
+
+.env-flap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(114deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, .58) 51%, rgba(255, 255, 255, 0) 63%);
+  opacity: .5;
+  pointer-events: none;
 }
 
 .env-to {
@@ -349,10 +379,15 @@ button {
   animation: flower-sway 4.6s ease-in-out infinite;
 }
 
-.flower .petal {
+.flower .petal,
+.flower .inner {
   position: absolute;
   left: 50%;
   top: 50%;
+  transform-origin: 50% 50%;
+}
+
+.flower .petal {
   width: 9px;
   height: 14px;
   margin: -7px 0 0 -4.5px;
@@ -361,77 +396,83 @@ button {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5);
 }
 
-.flower .petal:nth-child(1) {
-  transform: rotate(0deg) translateY(-8px);
-}
-
-.flower .petal:nth-child(2) {
-  transform: rotate(72deg) translateY(-8px);
-}
-
-.flower .petal:nth-child(3) {
-  transform: rotate(144deg) translateY(-8px);
-}
-
-.flower .petal:nth-child(4) {
-  transform: rotate(216deg) translateY(-8px);
-}
-
-.flower .petal:nth-child(5) {
-  transform: rotate(288deg) translateY(-8px);
+.flower .inner {
+  width: 6px;
+  height: 9px;
+  margin: -4.5px 0 0 -3px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fffafd, #ffd7e6);
+  opacity: .95;
 }
 
 .flower .core {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 7px;
-  height: 7px;
-  margin: -3.5px 0 0 -3.5px;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
   border-radius: 50%;
   background: radial-gradient(circle at 34% 30%, #fff6cc, #ffd15e 72%);
 }
 
-.flower.f1 {
-  left: 9%;
-  top: 12%;
-  rotate: -14deg;
-}
-
 .flower.f2 {
-  right: 10%;
-  top: 9%;
-  width: 19px;
-  height: 19px;
+  right: 9%;
+  top: 8%;
+  width: 30px;
+  height: 30px;
   rotate: 16deg;
   animation-delay: -1.2s;
 }
 
 .flower.f3 {
-  left: 12%;
-  bottom: 16%;
-  width: 15px;
-  height: 15px;
+  left: 11%;
+  bottom: 15%;
+  width: 25px;
+  height: 25px;
   rotate: 22deg;
   animation-delay: -2.4s;
 }
 
-.flower.f4 {
-  right: 9%;
-  bottom: 23%;
-  width: 22px;
-  height: 22px;
-  rotate: -8deg;
-  animation-delay: -3.1s;
+/* blue butterfly in the upper left corner, head pointing up-left */
+
+.butterfly {
+  position: absolute;
+  left: 5%;
+  top: 7%;
+  z-index: 6;
+  width: 50px;
+  height: 50px;
+  pointer-events: none;
+  animation: float-y 5.6s ease-in-out infinite;
+  filter: drop-shadow(0 4px 8px rgba(58, 122, 200, .32));
 }
 
-.flower.f5 {
-  left: 46%;
-  bottom: 7%;
-  width: 13px;
-  height: 13px;
-  rotate: 34deg;
-  animation-delay: -.6s;
+.butterfly svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-34deg);
+}
+
+/* golden bear in the lower right corner */
+
+.bear {
+  position: absolute;
+  right: 6%;
+  bottom: 12%;
+  z-index: 6;
+  width: 42px;
+  height: 42px;
+  pointer-events: none;
+  animation: float-y 6.4s ease-in-out -2.2s infinite;
+  filter: drop-shadow(0 4px 8px rgba(190, 136, 44, .3));
+}
+
+.bear svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 /* opened: flap swings up, envelope sinks, the letter fades in on top */
 
@@ -465,7 +506,9 @@ button {
   opacity: 0;
 }
 
-.reveal.is-open .flower {
+.reveal.is-open .flower,
+.reveal.is-open .butterfly,
+.reveal.is-open .bear {
   opacity: 0;
   transition: opacity .35s ease .1s;
 }
@@ -653,6 +696,16 @@ button {
   }
   50% {
     transform: translateY(-3px) rotate(3deg);
+  }
+}
+
+@keyframes float-y {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
   }
 }
 
