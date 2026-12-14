@@ -2623,6 +2623,7 @@ function createOverlay(canvas, options = {}) {
   const titleWidth = options.titleWidth ?? LAYOUT.titleWidth * width;
   const titleAt = options.titleAt ?? 4.82;
   let greeting = options.greeting !== false;
+  let starVisible = true;
   const fullTurn = Math.PI * 2;
   const drawBaubles = createVintageBaubles();
   const drawDecor = createChristmasDecor();
@@ -2735,7 +2736,7 @@ function createOverlay(canvas, options = {}) {
     drawBaubles(context, time, camera);
     drawDecor(context, time, camera);
     drawSnow(time);
-    drawStar(context, time, opening.star, camera);
+    if (starVisible) drawStar(context, time, opening.star, camera);
     if (greeting) drawGreeting(context, time, scaleY, {
       start: titleAt, duration: 1.50, baseline: titleY, width: titleWidth, center: width / 2,
     });
@@ -2745,6 +2746,11 @@ function createOverlay(canvas, options = {}) {
   // text has a clean band to sit in.
   draw.setGreeting = (value) => {
     greeting = value !== false;
+  };
+
+  // The receive page hides the falling star behind its sealed envelope.
+  draw.setStarVisible = (value) => {
+    starVisible = Boolean(value);
   };
 
   return draw;
@@ -2782,6 +2788,7 @@ export function createAuroraStage(host, options = {}) {
   let pending = 0;
   let frozen = options.time != null;
   let compact = Boolean(options.compact);
+  let veiled = Boolean(options.veiled);
   let look = options.look ?? null;
   let disposed = false;
 
@@ -2861,6 +2868,7 @@ export function createAuroraStage(host, options = {}) {
       greeting: !compact,
       snowCount: Math.round(frame.snow * clamp(overlayHeight / 900, .6, 1.6)),
     });
+    if (overlay.setStarVisible) overlay.setStarVisible(!veiled);
   }
 
   function paint(time) {
@@ -2874,8 +2882,10 @@ export function createAuroraStage(host, options = {}) {
       x: camera.shiftX * .07,
       y: camera.shiftY * .04,
     });
-    scene.draw(time, camera, opening);
-    overlay(time, camera, opening);
+    // While the envelope is sealed the falling star stays hidden behind it.
+    const shown = veiled && opening.star ? { ...opening, star: { ...opening.star, light: 0 } } : opening;
+    scene.draw(time, camera, shown);
+    overlay(time, camera, shown);
   }
 
   function frame(stamp) {
@@ -2983,6 +2993,13 @@ export function createAuroraStage(host, options = {}) {
       if (next === compact) return;
       compact = next;
       if (overlay && overlay.setGreeting) overlay.setGreeting(!compact);
+      paint(elapsed);
+    },
+    setVeiled(value) {
+      const next = Boolean(value);
+      if (next === veiled) return;
+      veiled = next;
+      if (overlay && overlay.setStarVisible) overlay.setStarVisible(!veiled);
       paint(elapsed);
     },
     debug: {

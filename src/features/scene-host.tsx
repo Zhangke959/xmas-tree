@@ -11,6 +11,8 @@ type Props = {
   renderer?: 'webgl2' | 'canvas2d';
   /** Hide the baked greeting so live text gets a clean band. */
   compact?: boolean;
+  /** Hide the falling star (the receive page holds it behind the envelope). */
+  veiled?: boolean;
   className?: string;
   onReady?: (api: StageApi) => void;
   children?: ReactNode;
@@ -20,7 +22,7 @@ type Props = {
  * Hosts the aurora scene. The renderer is plain JS and owns its canvases, so
  * React only mounts the host element and forwards colour changes.
  */
-export function SceneHost({ look, time, renderer, compact, className, onReady, children }: Props) {
+export function SceneHost({ look, time, renderer, compact, veiled, className, onReady, children }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<StageApi | null>(null);
   const lookRef = useRef(look);
@@ -36,6 +38,7 @@ export function SceneHost({ look, time, renderer, compact, className, onReady, c
       look: lookRef.current,
       time,
       compact,
+      veiled,
       renderer: renderer ?? (flagged === 'canvas2d' ? 'canvas2d' : undefined),
       qa: new URLSearchParams(window.location.search).has('qa'),
     });
@@ -55,11 +58,16 @@ export function SceneHost({ look, time, renderer, compact, className, onReady, c
 
   useEffect(() => {
     if (time != null) apiRef.current?.freeze(time);
+    else apiRef.current?.resume();
   }, [time]);
 
   useEffect(() => {
     apiRef.current?.setCompact(compact ?? false);
   }, [compact]);
+
+  useEffect(() => {
+    apiRef.current?.setVeiled(veiled ?? false);
+  }, [veiled]);
 
   return (
     <div ref={hostRef} className={className ? `aurora-host ${className}` : 'aurora-host'}>

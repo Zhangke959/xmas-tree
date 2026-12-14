@@ -22,7 +22,7 @@ export default function App() {
 
   if (route.mode === 'view' && route.card) {
     // The shared card stays read-only: no way into the editor from a gift link.
-    return <Viewer state={route.card} />;
+    return <Viewer state={route.card} reveal />;
   }
 
   return <Editor />;
