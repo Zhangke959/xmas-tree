@@ -68,7 +68,7 @@ export function Editor() {
 
         <div className="panel-body">
           <header className="panel-head">
-            <h1>种一棵圣诞树</h1>
+            <h1>Only for you</h1>
             <p>树和天空各挑一种颜色，写下想说的话，链接发到微信就能收到。</p>
           </header>
 

@@ -606,9 +606,11 @@ button {
 
 .panel-head h1 {
   margin: 0;
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: .06em;
+  font-family: Georgia, 'Songti SC', 'Times New Roman', serif;
+  font-size: 23px;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: .02em;
 }
 
 .panel-head p {
