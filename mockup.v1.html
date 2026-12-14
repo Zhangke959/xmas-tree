@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>信封样张 · A / B / C</title>
+    <style>
+      :root {
+        --pink-1: #ffe3ee;
+        --pink-2: #ffc2d6;
+        --pink-3: #ffa9c6;
+        --pink-4: #f2799f;
+        --ink: #9c4463;
+        --cream: #fffdf7;
+        --gold: #d9b06a;
+        --red: #d93a52;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+        color: #ffd9e6;
+        background:
+          radial-gradient(120% 70% at 15% 0%, rgba(70, 220, 180, .16), transparent 60%),
+          radial-gradient(110% 60% at 85% 8%, rgba(180, 90, 230, .18), transparent 62%),
+          linear-gradient(180deg, #05101a 0%, #08161f 40%, #061018 100%);
+      }
+
+      header {
+        padding: 28px 22px 6px;
+        text-align: center;
+      }
+
+      header h1 {
+        margin: 0 0 6px;
+        font-size: 17px;
+        font-weight: 600;
+        letter-spacing: .12em;
+      }
+
+      header p {
+        margin: 0;
+        font-size: 12px;
+        color: rgba(255, 220, 232, .6);
+        letter-spacing: .04em;
+      }
+
+      .grid {
+        display: grid;
+        gap: 26px;
+        padding: 22px 18px 46px;
+        justify-items: center;
+        grid-template-columns: 1fr;
+      }
+
+      @media (min-width: 980px) {
+        .grid { grid-template-columns: repeat(3, 1fr); gap: 18px; padding: 26px 24px 60px; }
+      }
+
+      .card { width: 100%; max-width: 340px; }
+
+      .card h2 {
+        margin: 0 0 10px;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: .1em;
+        color: #ffe7ef;
+      }
+
+      .card h2 span {
+        display: inline-block;
+        margin-right: 7px;
+        padding: 1px 7px;
+        border-radius: 6px;
+        font-size: 11px;
+        background: rgba(255, 255, 255, .12);
+        color: #fff2f7;
+      }
+
+      .card p {
+        margin: 10px 2px 0;
+        font-size: 11.5px;
+        line-height: 1.7;
+        color: rgba(255, 220, 232, .62);
+      }
+
+      /* ---------- the envelope (shared shell) ---------- */
+
+      .stack {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 300 / 190;
+        perspective: 900px;
+      }
+
+      .peek {
+        position: absolute;
+        left: 12%;
+        top: -13%;
+        width: 76%;
+        height: 92%;
+        border-radius: 8px;
+        background: var(--paper, #fff7fa);
+        box-shadow: 0 10px 24px rgba(20, 8, 16, .35);
+        overflow: hidden;
+      }
+
+      .env {
+        position: absolute;
+        inset: 0;
+        border-radius: 12px;
+        filter: drop-shadow(0 16px 26px rgba(12, 6, 12, .45));
+      }
+
+      .back,
+      .pocket,
+      .flap,
+      .fold { position: absolute; inset: 0; }
+
+      .back { z-index: 1; border-radius: 12px; }
+
+      .pocket {
+        z-index: 3;
+        border-radius: 12px;
+        clip-path: polygon(0 100%, 0 52%, 50% 74%, 100% 52%, 100% 100%);
+      }
+
+      .flap {
+        z-index: 4;
+        border-radius: 12px 12px 0 0;
+        height: 64%;
+        clip-path: polygon(0 0, 100% 0, 50% 97%);
+      }
+
+      .fold {
+        z-index: 3;
+        border-radius: 12px;
+        clip-path: polygon(0 52.4%, 50% 74.4%, 100% 52.4%, 100% 54.3%, 50% 76.4%, 0 54.3%);
+        background: linear-gradient(90deg, rgba(214, 150, 178, .55), rgba(255, 236, 243, .95), rgba(214, 150, 178, .55));
+      }
+
+      .to {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 13%;
+        z-index: 5;
+        text-align: center;
+        font-size: 12px;
+        letter-spacing: .22em;
+        text-indent: .22em;
+        color: var(--ink);
+      }
+
+      .seal {
+        position: absolute;
+        left: 50%;
+        top: 54%;
+        z-index: 6;
+        width: 56px;
+        height: 52px;
+        transform: translate(-50%, -50%);
+        filter: drop-shadow(0 6px 10px rgba(180, 40, 70, .45));
+      }
+
+      .seal svg { display: block; width: 100%; height: 100%; }
+
+      /* ---------- gingham ---------- */
+
+      .gingham {
+        background-color: #ffb9d1;
+        background-image:
+          repeating-linear-gradient(90deg, rgba(255, 255, 255, .62) 0 14px, rgba(255, 255, 255, 0) 14px 28px),
+          repeating-linear-gradient(0deg, rgba(255, 255, 255, .62) 0 14px, rgba(255, 255, 255, 0) 14px 28px);
+      }
+
+      /* ---------- lace ---------- */
+
+      .lace {
+        position: absolute;
+        z-index: 5;
+        background-repeat: repeat-x;
+        background-size: 22px 12px;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='12'%3E%3Cg fill='%23fffdf8'%3E%3Crect x='0' y='0' width='22' height='6'/%3E%3Ccircle cx='5.5' cy='8.5' r='5.5'/%3E%3Ccircle cx='16.5' cy='8.5' r='5.5'/%3E%3C/g%3E%3Cg fill='%23ffd0e0'%3E%3Ccircle cx='5.5' cy='4' r='1.3'/%3E%3Ccircle cx='16.5' cy='4' r='1.3'/%3E%3C/g%3E%3C/svg%3E");
+        pointer-events: none;
+      }
+
+      /* ---------- decorative stars ---------- */
+
+      .star {
+        position: absolute;
+        z-index: 5;
+        width: 9px;
+        height: 9px;
+        background: no-repeat center / contain
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1.6l2.3 5.2 5.6.5-4.2 3.8 1.2 5.5L10 13.7 5.1 16.6l1.2-5.5L2.1 7.3l5.6-.5z' fill='%23f2799f'/%3E%3C/svg%3E");
+        opacity: .55;
+      }
+
+      .star.gold {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1.6l2.3 5.2 5.6.5-4.2 3.8 1.2 5.5L10 13.7 5.1 16.6l1.2-5.5L2.1 7.3l5.6-.5z' fill='%23e6b45e'/%3E%3C/svg%3E");
+        opacity: .8;
+      }
+
+      .star.red {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1.6l2.3 5.2 5.6.5-4.2 3.8 1.2 5.5L10 13.7 5.1 16.6l1.2-5.5L2.1 7.3l5.6-.5z' fill='%23d93a52'/%3E%3C/svg%3E");
+        opacity: .85;
+      }
+
+      .dot {
+        position: absolute;
+        z-index: 5;
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, .85);
+        opacity: .8;
+      }
+
+      /* ---------- variant A: gingham + stars ---------- */
+
+      .a .back {
+        background:
+          repeating-linear-gradient(118deg, rgba(255, 255, 255, .34) 0 2px, rgba(226, 170, 190, .1) 2px 6px),
+          linear-gradient(158deg, #fffdf8 0%, #ffe9f1 46%, #ffd7e5 100%);
+        box-shadow: inset 0 0 0 1px #fff, inset 0 0 0 9px rgba(255, 255, 255, .5);
+      }
+
+      .a .back::after {
+        content: '';
+        position: absolute;
+        inset: 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(233, 140, 172, .45);
+      }
+
+      .a .pocket {
+        background: linear-gradient(172deg, #fffaf6 0%, #ffe2ec 56%, #ffd0e0 100%);
+        box-shadow: inset 0 1px 0 #fff, inset 0 -16px 24px rgba(230, 130, 166, .18);
+      }
+
+      .a .flap {
+        background-color: #ffb6ce;
+        background-image:
+          repeating-linear-gradient(90deg, rgba(255, 255, 255, .6) 0 12px, rgba(255, 255, 255, 0) 12px 24px),
+          repeating-linear-gradient(0deg, rgba(255, 255, 255, .6) 0 12px, rgba(255, 255, 255, 0) 12px 24px);
+        box-shadow: 0 10px 18px rgba(214, 96, 140, .28);
+      }
+
+      .a .flap::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: linear-gradient(114deg, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, .45) 50%, rgba(255, 255, 255, 0) 60%);
+        opacity: .55;
+      }
+
+      /* ---------- variant B: all-lace frame ---------- */
+
+      .b .back {
+        background: linear-gradient(160deg, #fffafc 0%, #ffe7f0 52%, #ffd2e1 100%);
+        box-shadow: inset 0 0 0 1px #fff, inset 0 0 0 10px rgba(255, 220, 233, .9);
+      }
+
+      .b .pocket {
+        background: linear-gradient(172deg, #fffafc 0%, #ffe0ec 56%, #ffccdd 100%);
+        box-shadow: inset 0 1px 0 #fff, inset 0 -16px 24px rgba(230, 130, 166, .16);
+      }
+
+      .b .flap {
+        background: linear-gradient(180deg, #ffeef5 0%, #ffd7e4 70%, #ffc6d8 100%);
+        box-shadow: 0 10px 18px rgba(214, 96, 140, .22);
+      }
+
+      .b .flap::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: radial-gradient(70% 60% at 50% 10%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 70%);
+      }
+
+      /* strip placement helpers */
+      .lace-top { left: 0; right: 0; top: 0; height: 12px; background-position: 0 0; transform: rotate(180deg); }
+      .lace-bottom { left: 0; right: 0; bottom: 0; height: 12px; }
+      .lace-left { top: 0; bottom: 0; left: 0; width: 12px; background-repeat: repeat-y; transform: rotate(90deg) translate(0, -100%); transform-origin: top left; }
+      .lace-right { top: 0; bottom: 0; right: 0; width: 12px; background-repeat: repeat-y; transform: rotate(-90deg) translate(-100%, 0); transform-origin: top right; }
+
+      /* diagonal lace along the flap edges */
+      .a .lace-diag,
+      .c .lace-diag {
+        top: -1px;
+        width: 195px;
+        height: 12px;
+        background-position: 0 0;
+      }
+
+      .a .lace-diag.left { left: 0; transform: rotate(39deg); transform-origin: left top; }
+      .a .lace-diag.right { right: 0; transform: rotate(141deg); transform-origin: right top; }
+
+      /* ---------- variant C: gingham + gold hairline + lace seam ---------- */
+
+      .c .back {
+        background:
+          repeating-linear-gradient(118deg, rgba(255, 255, 255, .3) 0 2px, rgba(226, 170, 190, .09) 2px 6px),
+          linear-gradient(158deg, #fffbf6 0%, #fdeadd 46%, #f6dcc4 100%);
+        box-shadow: inset 0 0 0 1px #fff, inset 0 0 0 9px rgba(255, 255, 255, .45);
+      }
+
+      .c .back::after {
+        content: '';
+        position: absolute;
+        inset: 13px;
+        border-radius: 8px;
+        border: 1px solid rgba(201, 158, 88, .55);
+        box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .45);
+      }
+
+      .c .pocket {
+        background: linear-gradient(172deg, #fffdf7 0%, #fbeadb 56%, #f4dcc2 100%);
+        box-shadow: inset 0 1px 0 #fff, inset 0 -16px 24px rgba(190, 150, 90, .14);
+      }
+
+      .c .flap {
+        background-color: #ffb4cc;
+        background-image:
+          repeating-linear-gradient(90deg, rgba(255, 255, 255, .55) 0 12px, rgba(255, 255, 255, 0) 12px 24px),
+          repeating-linear-gradient(0deg, rgba(214, 96, 140, .18) 0 12px, rgba(255, 255, 255, 0) 12px 24px);
+        box-shadow: 0 10px 18px rgba(190, 120, 90, .3);
+      }
+
+      .c .flap::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 40%);
+      }
+
+      .c .fold {
+        background: linear-gradient(90deg, rgba(201, 158, 88, .5), rgba(240, 214, 168, .95), rgba(201, 158, 88, .5));
+      }
+
+      .c .to { color: #7a4a2c; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>信封样张 · 粉为主、红金点缀</h1>
+      <p>手机上左右滑动 / 电脑上一排三张，看完告诉我选哪个（可以混搭）</p>
+    </header>
+
+    <main class="grid">
+      <!-- A -->
+      <section class="card">
+        <h2><span>A</span>粉格星语</h2>
+        <div class="stack">
+          <div class="peek"></div>
+          <div class="env a">
+            <span class="back"></span>
+            <span class="pocket"></span>
+            <span class="fold"></span>
+            <span class="flap"></span>
+            <span class="lace lace-diag left"></span>
+            <span class="lace lace-diag right"></span>
+            <span class="star" style="left: 16%; top: 64%"></span>
+            <span class="star gold" style="left: 78%; top: 60%; width: 8px; height: 8px"></span>
+            <span class="star red" style="left: 88%; top: 82%; width: 7px; height: 7px"></span>
+            <span class="star" style="left: 8%; top: 84%; width: 7px; height: 7px"></span>
+            <span class="dot" style="left: 24%; top: 78%"></span>
+            <span class="dot" style="left: 70%; top: 72%"></span>
+            <span class="to">致 小鹿</span>
+            <span class="seal">
+              <svg viewBox="0 0 34 31">
+                <defs>
+                  <linearGradient id="sealA" x1="0" y1="0" x2=".9" y2="1">
+                    <stop offset="0" stop-color="#ffd3e2" />
+                    <stop offset=".45" stop-color="#f2799f" />
+                    <stop offset="1" stop-color="#d1436a" />
+                  </linearGradient>
+                </defs>
+                <path d="M17 29.6S1.5 20.2 1.5 10.6A8.5 8.5 0 0 1 17 5.4 8.5 8.5 0 0 1 32.5 10.6C32.5 20.2 17 29.6 17 29.6Z" fill="url(#sealA)" stroke="#ffe9f1" stroke-width="1.2" />
+                <ellipse cx="11.4" cy="9.6" rx="4" ry="2.2" transform="rotate(-28 11.4 9.6)" fill="#fff" opacity=".55" />
+              </svg>
+            </span>
+          </div>
+        </div>
+        <p>格纹只留在上半三角，蕾丝沿折线走一圈；小星星做「印刷感」，粉为主、金色点缀，正红只点一颗。</p>
+      </section>
+
+      <!-- B -->
+      <section class="card">
+        <h2><span>B</span>柔粉蕾丝</h2>
+        <div class="stack">
+          <div class="peek"></div>
+          <div class="env b">
+            <span class="back"></span>
+            <span class="pocket"></span>
+            <span class="fold"></span>
+            <span class="flap"></span>
+            <span class="lace lace-top"></span>
+            <span class="lace lace-bottom"></span>
+            <span class="lace lace-left"></span>
+            <span class="lace lace-right"></span>
+            <span class="to">致 小鹿</span>
+            <span class="seal">
+              <svg viewBox="0 0 34 31">
+                <defs>
+                  <radialGradient id="sealB" cx=".35" cy=".3" r=".85">
+                    <stop offset="0" stop-color="#fff0f5" />
+                    <stop offset=".5" stop-color="#f9a8c2" />
+                    <stop offset="1" stop-color="#dd6c92" />
+                  </radialGradient>
+                </defs>
+                <path d="M17 29.6S1.5 20.2 1.5 10.6A8.5 8.5 0 0 1 17 5.4 8.5 8.5 0 0 1 32.5 10.6C32.5 20.2 17 29.6 17 29.6Z" fill="url(#sealB)" stroke="#ffd9e6" stroke-width="1.4" />
+                <ellipse cx="11.4" cy="9.6" rx="4.2" ry="2.4" transform="rotate(-28 11.4 9.6)" fill="#fff" opacity=".62" />
+              </svg>
+            </span>
+          </div>
+        </div>
+        <p>整张奶粉色，四边一圈蕾丝；蜡封换成奶粉浮雕爱心（更接近图 2 的立体感），没有格纹，最"信纸店"。</p>
+      </section>
+
+      <!-- C -->
+      <section class="card">
+        <h2><span>C</span>格纹 + 金线</h2>
+        <div class="stack">
+          <div class="peek"></div>
+          <div class="env c">
+            <span class="back"></span>
+            <span class="pocket"></span>
+            <span class="fold"></span>
+            <span class="flap"></span>
+            <span class="lace lace-diag left"></span>
+            <span class="lace lace-diag right"></span>
+            <span class="star gold" style="left: 20%; top: 62%"></span>
+            <span class="star" style="left: 82%; top: 68%; width: 7px; height: 7px"></span>
+            <span class="star red" style="left: 90%; top: 84%; width: 6px; height: 6px"></span>
+            <span class="to">致 小鹿</span>
+            <span class="seal">
+              <svg viewBox="0 0 34 31">
+                <defs>
+                  <linearGradient id="sealC" x1="0" y1="0" x2=".9" y2="1">
+                    <stop offset="0" stop-color="#ffe6c6" />
+                    <stop offset=".5" stop-color="#e0a34f" />
+                    <stop offset="1" stop-color="#a86a26" />
+                  </linearGradient>
+                </defs>
+                <path d="M17 29.6S1.5 20.2 1.5 10.6A8.5 8.5 0 0 1 17 5.4 8.5 8.5 0 0 1 32.5 10.6C32.5 20.2 17 29.6 17 29.6Z" fill="url(#sealC)" stroke="#f6e3bf" stroke-width="1.2" />
+                <ellipse cx="11.4" cy="9.6" rx="4" ry="2.2" transform="rotate(-28 11.4 9.6)" fill="#fff8ea" opacity=".5" />
+              </svg>
+            </span>
+          </div>
+        </div>
+        <p>格纹 + 奶白纸 + 金色发丝内框，蜡封用哑光金；红只保留星星和一枚小果。比 A 更"贵气"，也更耐看不显幼稚。</p>
+      </section>
+    </main>
+  </body>
+</html>
