@@ -234,7 +234,7 @@ button {
   font-size: 12px;
   letter-spacing: .34em;
   text-indent: .34em;
-  color: rgba(255, 216, 232, .82);
+  color: rgba(255, 233, 198, .85);
   animation: hint-breathe 3.6s ease-in-out infinite;
   transition: opacity .35s ease;
 }
@@ -249,22 +249,22 @@ button {
   font-size: 12px;
   letter-spacing: .3em;
   text-indent: .3em;
-  color: rgba(255, 214, 230, .72);
+  color: rgba(255, 233, 196, .8);
 }
 
-/* the envelope: pink paper, heart clasp, two little wings */
+/* the envelope: ivory paper, pine-green flap, red wax heart seal */
 
 .envelope {
   position: absolute;
   inset: 0;
   border-radius: 18px;
   cursor: pointer;
-  filter: drop-shadow(0 18px 36px rgba(255, 120, 165, .26));
+  filter: drop-shadow(0 18px 36px rgba(6, 22, 16, .55));
   transition: transform 1.05s cubic-bezier(.22, .86, .24, 1) .18s, opacity .8s ease .18s;
 }
 
 .envelope:focus-visible {
-  outline: 2px solid #ff9dbe;
+  outline: 2px solid #e6c98a;
   outline-offset: 8px;
 }
 
@@ -273,30 +273,24 @@ button {
   inset: 0;
   z-index: 1;
   border-radius: 18px;
-  background: linear-gradient(158deg, #fffdfe 0%, #ffe2ee 46%, #ffc3d8 100%);
+  background:
+    repeating-linear-gradient(118deg, rgba(255, 255, 255, .32) 0 2px, rgba(222, 205, 172, .09) 2px 6px),
+    linear-gradient(158deg, #fffdf6 0%, #f8eeda 46%, #ecdcbe 100%);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, .95),
-    inset 0 0 0 10px rgba(255, 255, 255, .42),
-    0 2px 0 rgba(255, 255, 255, .55);
+    inset 0 0 0 1px rgba(255, 255, 255, .9),
+    inset 0 0 0 9px rgba(255, 253, 245, .55),
+    0 2px 0 rgba(255, 255, 255, .5);
 }
 
-/* a hairline inner frame keeps the paper looking printed rather than plain */
+/* a gold hairline frame keeps the paper looking printed rather than plain */
 .env-back::after {
   content: '';
   position: absolute;
   inset: 15px;
   border-radius: 12px;
-  border: 1px solid rgba(203, 118, 156, .22);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55);
+  border: 1px solid rgba(178, 138, 70, .42);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .32);
   pointer-events: none;
-}
-
-.env-back::after {
-  content: '';
-  position: absolute;
-  inset: 15px;
-  border: 1px dashed rgba(226, 138, 174, .38);
-  border-radius: 10px;
 }
 
 .env-pocket {
@@ -304,25 +298,45 @@ button {
   inset: 0;
   z-index: 3;
   border-radius: 18px;
-  background: linear-gradient(172deg, #fffafc 0%, #ffdbe9 54%, #ffc2d8 100%);
+  background: linear-gradient(172deg, #fffcf3 0%, #f6e9cf 54%, #ead8b6 100%);
   clip-path: polygon(0 100%, 0 52%, 50% 74%, 100% 52%, 100% 100%);
   transition: clip-path .7s cubic-bezier(.3, .9, .2, 1) .08s;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -18px 28px rgba(236, 138, 178, .16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    inset 0 -18px 28px rgba(158, 118, 58, .14);
+}
+
+/* the folded V of the pocket, drawn as a thin gilded band */
+.env-fold {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 18px;
+  background: linear-gradient(90deg, rgba(176, 134, 66, .42), rgba(226, 197, 138, .78), rgba(176, 134, 66, .42));
+  clip-path: polygon(0 52.2%, 50% 74.2%, 100% 52.2%, 100% 54.6%, 50% 76.7%, 0 54.6%);
+  opacity: .95;
+  pointer-events: none;
+  transition: opacity .45s ease .1s;
+}
+
+.reveal.is-open .env-fold {
+  opacity: 0;
 }
 
 .env-flap {
-  position: absolute;
-  left: 0;
+  position: absolute;  left: 0;
   right: 0;
   top: 0;
   height: 64%;
   z-index: 4;
   border-radius: 18px 18px 0 0;
-  background: linear-gradient(180deg, #ffeef6, #ffc2d8 88%);
+  background:
+    radial-gradient(90% 80% at 50% 96%, rgba(6, 20, 14, .5), rgba(6, 20, 14, 0) 70%),
+    linear-gradient(180deg, #2a5c42 0%, #1b4231 60%, #133126 100%);
   clip-path: polygon(0 0, 100% 0, 50% 97%);
   transform-origin: top center;
   backface-visibility: hidden;
-  box-shadow: 0 14px 24px rgba(214, 96, 140, .3);
+  box-shadow: 0 14px 24px rgba(9, 32, 22, .45);
   transition: transform .72s cubic-bezier(.34, .9, .2, 1) .06s;
 }
 
@@ -331,8 +345,10 @@ button {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(114deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, .58) 51%, rgba(255, 255, 255, 0) 63%);
-  opacity: .5;
+  background:
+    linear-gradient(114deg, rgba(255, 255, 255, 0) 36%, rgba(214, 236, 220, .34) 50%, rgba(255, 255, 255, 0) 64%),
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 60%);
+  opacity: .85;
   pointer-events: none;
 }
 
@@ -345,7 +361,7 @@ button {
   font-size: 13px;
   letter-spacing: .22em;
   text-indent: .22em;
-  color: #b84775;
+  color: #1f4a35;
   transition: opacity .35s ease;
 }
 
@@ -358,7 +374,7 @@ button {
   height: 55px;
   transform: translate(-50%, -50%);
   animation: heart-beat 2.8s ease-in-out infinite;
-  filter: drop-shadow(0 8px 14px rgba(206, 58, 104, .34));
+  filter: drop-shadow(0 8px 14px rgba(132, 18, 36, .42));
   transition: opacity .4s ease, transform .4s ease;
 }
 
@@ -368,112 +384,6 @@ button {
   height: 100%;
 }
 
-/* little blossoms printed on the paper */
-
-.flower {
-  position: absolute;
-  z-index: 6;
-  width: 26px;
-  height: 26px;
-  pointer-events: none;
-  animation: flower-sway 4.6s ease-in-out infinite;
-}
-
-.flower .petal,
-.flower .inner {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform-origin: 50% 50%;
-}
-
-.flower .petal {
-  width: 9px;
-  height: 14px;
-  margin: -7px 0 0 -4.5px;
-  border-radius: 50% 50% 46% 46% / 64% 64% 36% 36%;
-  background: linear-gradient(180deg, #fff2f7, #ffb3cd 62%, #f78aae);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5);
-}
-
-.flower .inner {
-  width: 6px;
-  height: 9px;
-  margin: -4.5px 0 0 -3px;
-  border-radius: 50%;
-  background: linear-gradient(180deg, #fffafd, #ffd7e6);
-  opacity: .95;
-}
-
-.flower .core {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 6px;
-  height: 6px;
-  margin: -3px 0 0 -3px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 34% 30%, #fff6cc, #ffd15e 72%);
-}
-
-.flower.f2 {
-  right: 9%;
-  top: 8%;
-  width: 30px;
-  height: 30px;
-  rotate: 16deg;
-  animation-delay: -1.2s;
-}
-
-.flower.f3 {
-  left: 11%;
-  bottom: 15%;
-  width: 25px;
-  height: 25px;
-  rotate: 22deg;
-  animation-delay: -2.4s;
-}
-
-/* blue butterfly in the upper left corner, head pointing up-left */
-
-.butterfly {
-  position: absolute;
-  left: 5%;
-  top: 7%;
-  z-index: 6;
-  width: 50px;
-  height: 50px;
-  pointer-events: none;
-  animation: float-y 5.6s ease-in-out infinite;
-  filter: drop-shadow(0 4px 8px rgba(58, 122, 200, .32));
-}
-
-.butterfly svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  transform: rotate(-34deg);
-}
-
-/* golden bear in the lower right corner */
-
-.bear {
-  position: absolute;
-  right: 6%;
-  bottom: 12%;
-  z-index: 6;
-  width: 42px;
-  height: 42px;
-  pointer-events: none;
-  animation: float-y 6.4s ease-in-out -2.2s infinite;
-  filter: drop-shadow(0 4px 8px rgba(190, 136, 44, .3));
-}
-
-.bear svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
 /* opened: flap swings up, envelope sinks, the letter fades in on top */
 
 .reveal.is-open .env-flap {
@@ -506,13 +416,6 @@ button {
   opacity: 0;
 }
 
-.reveal.is-open .flower,
-.reveal.is-open .butterfly,
-.reveal.is-open .bear {
-  opacity: 0;
-  transition: opacity .35s ease .1s;
-}
-
 .letter {
   position: absolute;
   inset: 0;
@@ -538,34 +441,24 @@ button {
   scrollbar-width: none;
   padding: 22px 22px 18px;
   border-radius: 18px;
-  color: #5b3a46;
+  color: #4a3a24;
   text-align: left;
   font-family: "Segoe Print", "Bradley Hand", "Comic Sans MS", "LXGW WenKai", "Kaiti SC", "STKaiti", cursive;
-  background-color: #fffefc;
+  background-color: #fffcf2;
   background-image:
-    repeating-linear-gradient(to bottom, transparent 0 29px, rgba(199, 140, 168, .16) 29px 30px),
-    linear-gradient(184deg, #fffefc, #fdeef3 90%);
+    repeating-linear-gradient(to bottom, transparent 0 29px, rgba(178, 142, 84, .17) 29px 30px),
+    linear-gradient(184deg, #fffcf2, #f7eeda 90%);
   background-position: 0 24px, 0 0;
   box-shadow:
-    0 22px 44px rgba(60, 20, 40, .38),
-    inset 0 0 0 1px rgba(200, 140, 168, .22);
-}
-
-.letter-paper.floral::before {
-  content: '✿';
-  position: absolute;
-  right: 14px;
-  top: 8px;
-  font-size: 15px;
-  color: rgba(230, 120, 158, .45);
-  pointer-events: none;
+    0 22px 44px rgba(10, 26, 18, .42),
+    inset 0 0 0 1px rgba(178, 142, 84, .26);
 }
 
 .letter-paper::after {
   content: '';
   position: absolute;
   inset: 10px;
-  border: 1px solid rgba(200, 140, 168, .18);
+  border: 1px solid rgba(178, 142, 84, .26);
   border-radius: 3px;
   pointer-events: none;
 }
@@ -574,7 +467,7 @@ button {
   margin: 0 0 10px;
   font-size: 13px;
   letter-spacing: .14em;
-  color: #b4698a;
+  color: #7d5a2a;
 }
 
 .letter-body {
@@ -603,7 +496,7 @@ button {
   font-size: 14px;
   letter-spacing: .06em;
   text-align: right;
-  color: #a86c88;
+  color: #6a5330;
 }
 
 .letter-stamp {
@@ -611,7 +504,7 @@ button {
   left: 20px;
   bottom: 12px;
   font-size: 14px;
-  color: rgba(196, 88, 126, .5);
+  color: rgba(160, 116, 52, .55);
   transform: rotate(-8deg);
   pointer-events: none;
 }
@@ -623,12 +516,12 @@ button {
   font-size: 15px;
   font-weight: 600;
   letter-spacing: .1em;
-  color: #94244f;
-  background: linear-gradient(135deg, #fffafc, #ffd3e4 62%, #ffb9d3);
+  color: #f6efdc;
+  background: linear-gradient(135deg, #2f6a4c, #1c4634 62%, #143427);
   box-shadow:
-    0 18px 38px rgba(255, 128, 170, .34),
-    inset 0 1px 0 rgba(255, 255, 255, .95),
-    inset 0 0 0 1px rgba(255, 255, 255, .75);
+    0 18px 38px rgba(6, 26, 18, .5),
+    inset 0 1px 0 rgba(255, 255, 255, .16),
+    inset 0 0 0 1px rgba(198, 158, 88, .55);
 }
 
 .accept:active {
@@ -689,33 +582,12 @@ button {
   }
 }
 
-@keyframes flower-sway {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-2deg);
-  }
-  50% {
-    transform: translateY(-3px) rotate(3deg);
-  }
-}
-
-@keyframes float-y {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-4px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .reveal,
   .envelope,
   .env-flap,
   .env-seal,
-  .letter,
-  .flower {
+  .letter {
     transition: none;
     animation: none;
   }
