@@ -68,7 +68,7 @@ export function Viewer({ state, preview = false, onClose, onReady, compact, reve
         time={revealed ? undefined : 0}
         onReady={onReady}
       >
-        {revealed ? (
+        {revealed && !reveal ? (
           <div className="wish" aria-live="polite">
             {state.to.trim() ? <p className="wish-to">致 {state.to.trim()}</p> : null}
             {state.text.trim() ? <p className="wish-text">{state.text.trim()}</p> : null}
