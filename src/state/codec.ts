@@ -178,27 +178,42 @@ function encodePacked(card: CardState): string {
 const SEP = '\u0001';
 
 function decodeCompressed(payload: string): CardState | null {
-  const raw = LZString.decompressFromEncodedURIComponent(payload.slice(1));
-  if (!raw) return null;
-  const parts = raw.split(SEP);
-  if (parts.length !== 4) return null;
-  const head = parts[0].split(',');
-  if (head.length !== 3) return null;
-  const [treeIndex, auroraIndex, musicIndex] = head.map((value) => Number(value));
-  if (!Number.isInteger(treeIndex) || !Number.isInteger(auroraIndex) || !Number.isInteger(musicIndex)) return null;
-  const tree = TREE_TONE_IDS[treeIndex];
-  const aurora = AURORA_TONE_IDS[auroraIndex];
-  const music = MUSICS[musicIndex];
-  if (!tree || !aurora || !music) return null;
-  return normalizeCard({
-    tree,
-    aurora,
-    music,
-    to: parts[1],
-    from: parts[2],
-    text: parts[3],
-    ts: Date.now(),
-  });
+  const body = payload.slice(1);
+  // Copy/paste paths sometimes percent-encode the two non-base64 symbols the
+  // LZString alphabet uses, so try the raw string first and the decoded one next.
+  const candidates = [body];
+  if (/%[0-9a-f]{2}/i.test(body)) {
+    candidates.push(body.replace(/%2B/gi, '+').replace(/%24/g, '$'));
+    try {
+      candidates.push(decodeURIComponent(body));
+    } catch {
+      /* keep the replaced variant */
+    }
+  }
+  for (const candidate of candidates) {
+    const raw = LZString.decompressFromEncodedURIComponent(candidate);
+    if (!raw) continue;
+    const parts = raw.split(SEP);
+    if (parts.length !== 4) continue;
+    const head = parts[0].split(',');
+    if (head.length !== 3) continue;
+    const [treeIndex, auroraIndex, musicIndex] = head.map((value) => Number(value));
+    if (!Number.isInteger(treeIndex) || !Number.isInteger(auroraIndex) || !Number.isInteger(musicIndex)) continue;
+    const tree = TREE_TONE_IDS[treeIndex];
+    const aurora = AURORA_TONE_IDS[auroraIndex];
+    const music = MUSICS[musicIndex];
+    if (!tree || !aurora || !music) continue;
+    return normalizeCard({
+      tree,
+      aurora,
+      music,
+      to: parts[1],
+      from: parts[2],
+      text: parts[3],
+      ts: Date.now(),
+    });
+  }
+  return null;
 }
 
 /* ------------------------------- legacy ------------------------------- */
