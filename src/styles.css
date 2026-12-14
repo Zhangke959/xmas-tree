@@ -943,3 +943,108 @@ button {
     font-size: 17px;
   }
 }
+
+/* Studio gate: the bare root is private, #/t/ links stay public. */
+.gate {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: hidden;
+  background: #050912;
+}
+
+.gate-glow {
+  position: absolute;
+  inset: -20% -10% auto;
+  height: 72%;
+  pointer-events: none;
+  filter: blur(8px);
+  background:
+    radial-gradient(50% 60% at 28% 42%, rgba(95, 227, 192, .17), transparent 70%),
+    radial-gradient(46% 56% at 74% 28%, rgba(122, 168, 255, .19), transparent 72%);
+}
+
+.gate-card {
+  position: relative;
+  width: min(100%, 372px);
+  display: grid;
+  gap: 14px;
+  padding: 30px 26px 24px;
+  border-radius: 22px;
+  border: 1px solid var(--panel-line);
+  background: var(--panel);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, .55);
+  backdrop-filter: blur(18px);
+}
+
+.gate-kicker {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: .34em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.gate-card h1 {
+  margin: 0;
+  font: italic 500 26px/1.2 Georgia, 'Songti SC', serif;
+  color: var(--ink);
+}
+
+.gate-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--ink-soft);
+}
+
+.gate-field {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+  letter-spacing: .08em;
+  color: var(--ink-faint);
+}
+
+.gate-field input {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--panel-line);
+  background: rgba(255, 255, 255, .05);
+  color: var(--ink);
+  font-size: 16px;
+  letter-spacing: .18em;
+  outline: none;
+  transition: border-color .2s, background .2s;
+}
+
+.gate-field input:focus {
+  border-color: rgba(95, 227, 192, .55);
+  background: rgba(255, 255, 255, .08);
+}
+
+.gate-field input::placeholder {
+  color: rgba(203, 219, 244, .28);
+  letter-spacing: .3em;
+}
+
+.gate-error {
+  margin: 0;
+  font-size: 12px;
+  color: #ff9aa6;
+}
+
+.gate-foot {
+  margin: 2px 0 0;
+  font-size: 11px;
+  text-align: center;
+  color: var(--ink-faint);
+}
+
+.gate .btn-primary {
+  width: 100%;
+  justify-content: center;
+}
