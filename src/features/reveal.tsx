@@ -10,6 +10,18 @@ type Props = {
 
 const FALLBACK = '祝你度过一个温柔的圣诞夜，愿这一年的好运都落在你身上。';
 
+/** A tiny five-petal blossom printed on the envelope. */
+function Flower({ className }: { className: string }) {
+  return (
+    <span className={`flower ${className}`} aria-hidden="true">
+      {[0, 1, 2, 3, 4].map((index) => (
+        <i key={index} className="petal" />
+      ))}
+      <i className="core" />
+    </span>
+  );
+}
+
 /**
  * The receiver's first screen: a sealed pink envelope with a heart clasp and two
  * little wings, then the letter sliding out of it, then the "accept" pill that
@@ -22,6 +34,8 @@ export function Reveal({ to, from, text, onAccept }: Props) {
   const body = (text.trim() || FALLBACK).trim();
   const name = to.trim();
   const sender = from.trim();
+  // A long wish shrinks a step or two so it still fits the fixed-size sheet.
+  const denseClass = body.length > 60 ? ' is-dense' : body.length > 42 ? ' is-tight' : '';
 
   useEffect(() => {
     if (!leaving) return;
@@ -48,9 +62,9 @@ export function Reveal({ to, from, text, onAccept }: Props) {
 
       <div className="reveal-stack">
         <article className="letter" aria-hidden={!open} aria-live="polite">
-          <div className="letter-paper">
+          <div className="letter-paper floral">
             <p className="letter-to">{name ? `致 ${name}` : '致 你'}</p>
-            <p className="letter-text">{body}</p>
+            <p className={'letter-body' + denseClass}>{body}</p>
             {sender ? <p className="letter-from">—— {sender}</p> : null}
             <span className="letter-stamp" aria-hidden="true">
               ❄
@@ -72,31 +86,11 @@ export function Reveal({ to, from, text, onAccept }: Props) {
             }
           }}
         >
-          <span className="env-wing wing-left" aria-hidden="true">
-            <svg className="wing-svg" viewBox="0 0 76 52" focusable="false">
-              <defs>
-                <linearGradient id="wingFill" x1="1" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#ffc9de" />
-                  <stop offset=".5" stopColor="#ffe4ef" />
-                  <stop offset="1" stopColor="#ffffff" />
-                </linearGradient>
-              </defs>
-              <g fill="url(#wingFill)">
-                <path d="M74 6C56 0 30 3 11 15 5 19 1 24 0 30c12 2 25-2 37-9C49 14 63 9 74 6Z" />
-                <path d="M72 17C54 13 31 17 14 28 8 32 3 37 1 42c11 2 24-2 35-9 12-8 24-13 36-16Z" opacity=".96" />
-                <path d="M68 28C53 26 35 31 22 40c-5 3-9 7-11 11 9 0 19-3 27-9 11-8 20-12 30-14Z" opacity=".92" />
-              </g>
-            </svg>
-          </span>
-          <span className="env-wing wing-right" aria-hidden="true">
-            <svg className="wing-svg" viewBox="0 0 76 52" focusable="false">
-              <g fill="url(#wingFill)">
-                <path d="M74 6C56 0 30 3 11 15 5 19 1 24 0 30c12 2 25-2 37-9C49 14 63 9 74 6Z" />
-                <path d="M72 17C54 13 31 17 14 28 8 32 3 37 1 42c11 2 24-2 35-9 12-8 24-13 36-16Z" opacity=".96" />
-                <path d="M68 28C53 26 35 31 22 40c-5 3-9 7-11 11 9 0 19-3 27-9 11-8 20-12 30-14Z" opacity=".92" />
-              </g>
-            </svg>
-          </span>
+          <Flower className="f1" />
+          <Flower className="f2" />
+          <Flower className="f3" />
+          <Flower className="f4" />
+          <Flower className="f5" />
 
           <span className="env-back" aria-hidden="true" />
           <span className="env-pocket" aria-hidden="true" />
