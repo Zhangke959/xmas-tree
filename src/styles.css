@@ -155,7 +155,6 @@ button {
   inset: 0;
 }
 
-.sound-toggle,
 .preview-close {
   position: absolute;
   z-index: 4;
@@ -165,22 +164,6 @@ button {
   background: rgba(7, 12, 22, .55);
   backdrop-filter: blur(8px);
   color: var(--ink-soft);
-}
-
-.sound-toggle {
-  right: 16px;
-  top: 16px;
-  width: 40px;
-  height: 40px;
-  border-radius: 999px;
-  font-size: 15px;
-}
-
-.sound-toggle.is-on {
-  color: #0a1520;
-  background: var(--accent);
-  border-color: transparent;
-  box-shadow: 0 0 22px rgba(95, 227, 192, .45);
 }
 
 .preview-close {

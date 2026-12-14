@@ -50,14 +50,6 @@ export function Viewer({ state, preview = false, onClose, onReady, compact, reve
     }
   }, [sound, state.music]);
 
-  const toggleSound = useCallback(() => {
-    setSound((current) => {
-      const next = !current;
-      if (next) music.play(state.music);
-      else music.stop();
-      return next;
-    });
-  }, [state.music]);
 
   return (
     <div className={preview ? 'viewer is-preview' : 'viewer'}>
@@ -83,16 +75,6 @@ export function Viewer({ state, preview = false, onClose, onReady, compact, reve
           text={state.text}
           onAccept={accept}
         />
-      ) : null}
-      {revealed && state.music !== 'none' ? (
-        <button
-          type="button"
-          className={sound ? 'sound-toggle is-on' : 'sound-toggle'}
-          onClick={toggleSound}
-          aria-label={sound ? '关闭音乐' : '播放音乐'}
-        >
-          <span aria-hidden="true">{sound ? '♪' : '♪̸'}</span>
-        </button>
       ) : null}
       {preview && onClose ? (
         <button type="button" className="preview-close" onClick={onClose} aria-label="关闭预览">
