@@ -1,44 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { buildPoster } from '../lib/poster';
+import { useMemo, useState } from 'react';
 import { copyText } from '../lib/share';
 import { buildShareUrl } from '../state/codec';
 import type { CardState } from '../state/schema';
 
 type Props = {
   card: CardState;
-  /** Frozen scene snapshot as a data URL. */
-  snapshot: () => string;
   onClose: () => void;
 };
 
-export function ShareSheet({ card, snapshot, onClose }: Props) {
+export function ShareSheet({ card, onClose }: Props) {
   const url = useMemo(() => buildShareUrl(card), [card]);
   const [copied, setCopied] = useState(false);
-  const [poster, setPoster] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-  const mounted = useRef(true);
-
-  useEffect(() => {
-    mounted.current = true;
-    setPoster(null);
-    setFailed(false);
-    buildPoster({
-      to: card.to,
-      from: card.from,
-      text: card.text,
-      image: snapshot(),
-      url,
-    })
-      .then((value) => {
-        if (mounted.current) setPoster(value);
-      })
-      .catch(() => {
-        if (mounted.current) setFailed(true);
-      });
-    return () => {
-      mounted.current = false;
-    };
-  }, [card, snapshot, url]);
 
   const copy = async () => {
     const ok = await copyText(url);
@@ -75,24 +47,16 @@ export function ShareSheet({ card, snapshot, onClose }: Props) {
           </button>
         </div>
 
-        <div className="share-poster">
-          {poster ? (
-            <img src={poster} alt="圣诞树海报" />
-          ) : (
-            <div className="share-poster-placeholder">{failed ? '海报生成失败' : '正在生成海报…'}</div>
-          )}
-        </div>
-
-        <p className="share-hint">微信里直接粘贴链接就能打开；海报适合发朋友圈或群聊。</p>
+        <p className="share-hint">
+          复制这条链接，发到微信里就能打开：她会先看到一封写给她的信，拆开后是这棵为她亮的树。
+        </p>
 
         <div className="share-actions">
-          {poster ? (
-            <a className="btn btn-primary" href={poster} download="christmas-tree.jpg">
-              保存海报
-            </a>
-          ) : null}
-          <button type="button" className="btn btn-ghost" onClick={share}>
+          <button type="button" className="btn btn-primary" onClick={share}>
             系统分享
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>
+            完成
           </button>
         </div>
       </div>

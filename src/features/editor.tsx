@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AURORA_TONES, TREE_TONES } from '../scene/palettes';
 import { MUSIC_META, TEXT_LIMIT } from '../state/schema';
 import { useCard } from '../state/store';
-import type { StageApi } from './scene-host';
 import { ShareSheet } from './share-sheet';
 import { Viewer } from './viewer';
 
@@ -25,26 +24,11 @@ export function Editor() {
   const [open, setOpen] = useState(() => !window.matchMedia('(max-width: 899px)').matches);
   const [sharing, setSharing] = useState(false);
   const narrow = useNarrow();
-  const stage = useRef<StageApi | null>(null);
-
-  const snapshot = useCallback(() => {
-    try {
-      return stage.current?.snapshot() ?? '';
-    } catch {
-      return '';
-    }
-  }, []);
 
   return (
     <div className="app editor" data-panel={open ? 'open' : 'closed'}>
       <div className="stage-area">
-        <Viewer
-          state={card}
-          compact={open && narrow}
-          onReady={(api) => {
-            stage.current = api;
-          }}
-        />
+        <Viewer state={card} compact={open && narrow} />
       </div>
 
       <aside className="panel" data-open={open ? 'true' : 'false'}>
@@ -185,9 +169,7 @@ export function Editor() {
         </div>
       </aside>
 
-      {sharing ? (
-        <ShareSheet card={card} snapshot={snapshot} onClose={() => setSharing(false)} />
-      ) : null}
+      {sharing ? <ShareSheet card={card} onClose={() => setSharing(false)} /> : null}
     </div>
   );
 }

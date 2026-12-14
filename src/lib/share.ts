@@ -1,5 +1,3 @@
-import QRCode from 'qrcode'
-
 export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text)
@@ -19,16 +17,4 @@ export async function copyText(text: string): Promise<boolean> {
       return false
     }
   }
-}
-
-export async function drawQr(canvas: HTMLCanvasElement, url: string): Promise<void> {
-  await QRCode.toCanvas(canvas, url, {
-    width: 480,
-    margin: 1,
-    errorCorrectionLevel: 'L',
-    color: { dark: '#0b1220', light: '#ffffff' },
-  })
-  // qrcode 会写死内联宽高，交回给 CSS 控制，避免小屏溢出
-  canvas.style.width = ''
-  canvas.style.height = ''
 }

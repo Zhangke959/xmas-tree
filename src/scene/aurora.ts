@@ -3033,23 +3033,6 @@ export function createAuroraStage(host, options = {}) {
       frozen = false;
       resume();
     },
-    snapshot(type = 'image/jpeg', quality = .92) {
-      // The WebGL canvas has no preserved drawing buffer, so it must be painted
-      // and read inside the same task or drawImage sees an empty surface.
-      paint(elapsed);
-      const surface = document.createElement('canvas');
-      surface.width = canvas.width;
-      surface.height = canvas.height;
-      const context = surface.getContext('2d');
-      context.fillStyle = '#03060d';
-      context.fillRect(0, 0, surface.width, surface.height);
-      context.drawImage(arctic, 0, 0);
-      context.globalCompositeOperation = 'screen';
-      context.drawImage(canvas, 0, 0);
-      context.globalCompositeOperation = 'source-over';
-      context.drawImage(accents, 0, 0);
-      return surface.toDataURL(type, quality);
-    },
     dispose() {
       disposed = true;
       if (pending) cancelAnimationFrame(pending);

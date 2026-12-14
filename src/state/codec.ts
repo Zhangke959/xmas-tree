@@ -5,19 +5,24 @@ import { DEFAULT_MESSAGE, defaultCard, normalizeCard } from './defaults';
 import { AURORA_TONE_IDS, LEGACY_PALETTE_IDS, TREE_TONE_IDS } from '../scene/palettes';
 
 /**
- * Share links carry a whole card inside the URL hash, so the encoder is a bit
- * stream: `~` marks "our" base64url stream and everything else is a legacy
- * LZString payload from the earlier tree prototypes.
+ * Share links carry a whole card inside the URL hash. Two containers are in
+ * play, whichever is shorter wins:
  *
- * Wire format v7:
- *   4   version = 7
- *   3   tree tone index
- *   3   aurora tone index
- *   2   music index
- *   2   mode for `to`     (0 literal, 1 empty, 2 the default value)
- *   2   mode for `from`
- *   2   mode for `text`
- *   ... literal strings: varint byte length + UTF-8 bytes
+ * `~` + base64url(bit stream) — v7, best for short cards (the default card is
+ *     only four characters). Wire format:
+ *       4   version = 7
+ *       3   tree tone index
+ *       3   aurora tone index
+ *       2   music index
+ *       2   mode for `to`     (0 literal, 1 empty, 2 the default value)
+ *       2   mode for `from`
+ *       2   mode for `text`
+ *       ... literal strings: varint byte length + UTF-8 bytes
+ *
+ * `z` + LZString.compressToEncodedURIComponent(text) — v8, used once the wish
+ *     is long enough that deflating the text beats the raw UTF-8 bit stream
+ *     (roughly past a dozen characters). Payload:
+ *       "<tree>,<aurora>,<music>" U+0001 <to> U+0001 <from> U+0001 <text>
  */
 const VERSION = 7;
 const LEGACY_V6 = 6;
@@ -131,6 +136,23 @@ const MODE_EMPTY = 1;
 const MODE_DEFAULT = 2;
 
 export function encodeCard(card: CardState): string {
+  const packed = encodePacked(card);
+  const squeezed = encodeCompressed(card);
+  return squeezed.length < packed.length ? squeezed : packed;
+}
+
+/** LZ-compressed container: wins as soon as the wish is more than a few words. */
+function encodeCompressed(card: CardState): string {
+  const head = [
+    indexOf(TREE_TONE_IDS, card.tree),
+    indexOf(AURORA_TONE_IDS, card.aurora),
+    indexOf(MUSICS, card.music),
+  ].join(',');
+  const payload = [head, card.to, card.from, card.text].join('\u0001');
+  return `z${LZString.compressToEncodedURIComponent(payload)}`;
+}
+
+function encodePacked(card: CardState): string {
   const writer = new BitWriter();
   writer.bits(VERSION, 4);
   writer.bits(indexOf(TREE_TONE_IDS, card.tree), 3);
@@ -149,6 +171,34 @@ export function encodeCard(card: CardState): string {
   }
 
   return `~${toBase64Url(writer.finish())}`;
+}
+
+/* ------------------------------- v8 ------------------------------- */
+
+const SEP = '\u0001';
+
+function decodeCompressed(payload: string): CardState | null {
+  const raw = LZString.decompressFromEncodedURIComponent(payload.slice(1));
+  if (!raw) return null;
+  const parts = raw.split(SEP);
+  if (parts.length !== 4) return null;
+  const head = parts[0].split(',');
+  if (head.length !== 3) return null;
+  const [treeIndex, auroraIndex, musicIndex] = head.map((value) => Number(value));
+  if (!Number.isInteger(treeIndex) || !Number.isInteger(auroraIndex) || !Number.isInteger(musicIndex)) return null;
+  const tree = TREE_TONE_IDS[treeIndex];
+  const aurora = AURORA_TONE_IDS[auroraIndex];
+  const music = MUSICS[musicIndex];
+  if (!tree || !aurora || !music) return null;
+  return normalizeCard({
+    tree,
+    aurora,
+    music,
+    to: parts[1],
+    from: parts[2],
+    text: parts[3],
+    ts: Date.now(),
+  });
 }
 
 /* ------------------------------- legacy ------------------------------- */
@@ -298,6 +348,10 @@ export function decodeCard(payload: string): CardState | null {
       if (version === LEGACY_V4) return normalizeCard(decodeV4(reader));
       if (version === LEGACY_V3) return normalizeCard(decodeV3(reader));
       return null;
+    }
+    if (payload.startsWith('z')) {
+      const squeezed = decodeCompressed(payload);
+      if (squeezed) return squeezed;
     }
     const legacy = decodeJsonPayload(payload);
     return legacy ? normalizeCard(legacy) : null;

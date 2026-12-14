@@ -87,6 +87,8 @@ export function Reveal({ to, from, text, onAccept }: Props) {
   const sender = from.trim();
   // A long wish shrinks a step or two so it still fits the fixed-size sheet.
   const denseClass = body.length > 60 ? ' is-dense' : body.length > 42 ? ' is-tight' : '';
+  // Past a paragraph the sheet trades its ruled-paper look for usable room.
+  const longBody = body.length > 120;
 
   useEffect(() => {
     if (!leaving) return;
@@ -110,7 +112,9 @@ export function Reveal({ to, from, text, onAccept }: Props) {
         index += 1;
         const size = sizes[index];
         bodyEl.style.fontSize = size + 'px';
-        bodyEl.style.lineHeight = Math.round(size * 1.95) + 'px';
+        // Tighter leading as the text shrinks, otherwise a long wish never fits.
+        const leading = size >= 14 ? 1.9 : size >= 12 ? 1.72 : 1.6;
+        bodyEl.style.lineHeight = Math.round(size * leading) + 'px';
       }
       // Last resort: never clip a wish — let the sheet scroll instead.
       bodyEl.style.overflowY = bodyEl.scrollHeight > bodyEl.clientHeight + 1 ? 'auto' : 'hidden';
@@ -137,7 +141,7 @@ export function Reveal({ to, from, text, onAccept }: Props) {
 
       <div className="reveal-stack">
         <article className="letter" aria-hidden={!open} aria-live="polite">
-          <div className="letter-paper" ref={paperRef}>
+          <div className={longBody ? 'letter-paper is-long' : 'letter-paper'} ref={paperRef}>
             <p className="letter-to">{name ? `致 ${name}` : '致 你'}</p>
             <p className={'letter-body' + denseClass} ref={bodyRef}>
               {body}

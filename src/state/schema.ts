@@ -26,6 +26,6 @@ export const MUSIC_META: Array<{ id: MusicId; label: string; note: string }> = [
 ];
 
 export const TEXT_LIMIT = {
-  name: 12,
-  message: 72,
+  name: 16,
+  message: 200,
 };
