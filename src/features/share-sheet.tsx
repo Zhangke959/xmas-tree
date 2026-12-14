@@ -52,7 +52,7 @@ export function ShareSheet({ card, snapshot, onClose }: Props) {
       return;
     }
     try {
-      await navigator.share({ title: '有人送你一棵圣诞树', text: card.text, url });
+      await navigator.share({ title: 'Only for you', text: card.text, url });
     } catch {
       /* the user cancelled the system sheet */
     }
