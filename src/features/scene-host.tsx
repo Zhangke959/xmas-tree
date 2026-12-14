@@ -1,11 +1,11 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createAuroraStage } from '../scene/aurora';
-import type { Palette } from '../scene/palettes';
+import type { Look } from '../scene/palettes';
 
 export type StageApi = ReturnType<typeof createAuroraStage>;
 
 type Props = {
-  palette: Palette;
+  look: Look;
   /** Freeze on a single frame (used by posters and previews). */
   time?: number;
   renderer?: 'webgl2' | 'canvas2d';
@@ -18,14 +18,14 @@ type Props = {
 
 /**
  * Hosts the aurora scene. The renderer is plain JS and owns its canvases, so
- * React only mounts the host element and forwards palette changes.
+ * React only mounts the host element and forwards colour changes.
  */
-export function SceneHost({ palette, time, renderer, compact, className, onReady, children }: Props) {
+export function SceneHost({ look, time, renderer, compact, className, onReady, children }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<StageApi | null>(null);
-  const paletteRef = useRef(palette);
+  const lookRef = useRef(look);
   const readyRef = useRef(onReady);
-  paletteRef.current = palette;
+  lookRef.current = look;
   readyRef.current = onReady;
 
   useEffect(() => {
@@ -33,7 +33,7 @@ export function SceneHost({ palette, time, renderer, compact, className, onReady
     if (!host) return;
     const flagged = new URLSearchParams(window.location.search).get('renderer');
     const api = createAuroraStage(host, {
-      palette: paletteRef.current,
+      look: lookRef.current,
       time,
       compact,
       renderer: renderer ?? (flagged === 'canvas2d' ? 'canvas2d' : undefined),
@@ -45,13 +45,13 @@ export function SceneHost({ palette, time, renderer, compact, className, onReady
       api.dispose();
       apiRef.current = null;
     };
-    // The scene is created once; palette and time are pushed below.
+    // The scene is created once; the look and time are pushed below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    apiRef.current?.setPalette(palette);
-  }, [palette]);
+    apiRef.current?.setLook(look);
+  }, [look]);
 
   useEffect(() => {
     if (time != null) apiRef.current?.freeze(time);

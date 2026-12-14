@@ -1,5 +1,6 @@
 import type { CardState } from './schema';
 import { TEXT_LIMIT } from './schema';
+import { looksFromLegacyPalette } from '../scene/palettes';
 
 export const DEFAULT_MESSAGE = '愿这棵树替我把一整年的好运，都挂在你身上。';
 
@@ -7,7 +8,8 @@ export const DEFAULT_FROM = '';
 
 export function defaultCard(): CardState {
   return {
-    palette: 'aurora',
+    tree: 'silver',
+    aurora: 'aurora',
     to: '',
     from: DEFAULT_FROM,
     text: DEFAULT_MESSAGE,
@@ -26,8 +28,13 @@ export function normalizeCard(raw: Partial<CardState> | null | undefined): CardS
   const base = defaultCard();
   if (!raw || typeof raw !== 'object') return base;
   const music = raw.music;
+  // Drafts written before the two-knob split carry a single `palette` id.
+  const legacy = typeof (raw as { palette?: unknown }).palette === 'string'
+    ? looksFromLegacyPalette((raw as { palette: string }).palette)
+    : null;
   return {
-    palette: typeof raw.palette === 'string' && raw.palette ? raw.palette : base.palette,
+    tree: typeof raw.tree === 'string' && raw.tree ? raw.tree : legacy?.tree ?? base.tree,
+    aurora: typeof raw.aurora === 'string' && raw.aurora ? raw.aurora : legacy?.aurora ?? base.aurora,
     to: clip(raw.to, TEXT_LIMIT.name, base.to),
     from: clip(raw.from, TEXT_LIMIT.name, base.from),
     text: clip(raw.text, TEXT_LIMIT.message, base.text),

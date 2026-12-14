@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PALETTES } from '../scene/palettes';
+import { AURORA_TONES, TREE_TONES } from '../scene/palettes';
 import { MUSIC_META, TEXT_LIMIT } from '../state/schema';
 import { useCard } from '../state/store';
 import type { StageApi } from './scene-host';
@@ -50,14 +50,14 @@ export function Editor() {
       <aside className="panel" data-open={open ? 'true' : 'false'}>
         <div className="panel-bar">
           <div className="panel-dots">
-            {PALETTES.map((palette) => (
+            {TREE_TONES.map((tone) => (
               <button
-                key={palette.id}
+                key={tone.id}
                 type="button"
-                className={palette.id === card.palette ? 'dot is-active' : 'dot'}
-                style={{ background: palette.swatch }}
-                aria-label={palette.label}
-                onClick={() => patch({ palette: palette.id })}
+                className={tone.id === card.tree ? 'dot is-active' : 'dot'}
+                style={{ background: tone.swatch }}
+                aria-label={tone.label}
+                onClick={() => patch({ tree: tone.id })}
               />
             ))}
           </div>
@@ -69,22 +69,46 @@ export function Editor() {
         <div className="panel-body">
           <header className="panel-head">
             <h1>种一棵圣诞树</h1>
-            <p>调一套配色，写下想说的话，链接发到微信就能收到。</p>
+            <p>树和天空各挑一种颜色，写下想说的话，链接发到微信就能收到。</p>
           </header>
 
           <section className="field">
-            <h2>配色</h2>
+            <h2>
+              树的颜色
+              <em>粒子、灯带、挂饰</em>
+            </h2>
             <div className="palette-grid">
-              {PALETTES.map((palette) => (
+              {TREE_TONES.map((tone) => (
                 <button
-                  key={palette.id}
+                  key={tone.id}
                   type="button"
-                  className={palette.id === card.palette ? 'palette is-active' : 'palette'}
-                  onClick={() => patch({ palette: palette.id })}
+                  className={tone.id === card.tree ? 'palette is-active' : 'palette'}
+                  onClick={() => patch({ tree: tone.id })}
                 >
-                  <i style={{ background: palette.swatch }} />
-                  <b>{palette.label}</b>
-                  <small>{palette.note}</small>
+                  <i style={{ background: tone.swatch }} />
+                  <b>{tone.label}</b>
+                  <small>{tone.note}</small>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="field">
+            <h2>
+              极光
+              <em>天空、冰面、题字</em>
+            </h2>
+            <div className="palette-grid">
+              {AURORA_TONES.map((tone) => (
+                <button
+                  key={tone.id}
+                  type="button"
+                  className={tone.id === card.aurora ? 'palette is-active' : 'palette'}
+                  onClick={() => patch({ aurora: tone.id })}
+                >
+                  <i style={{ background: tone.swatch }} />
+                  <b>{tone.label}</b>
+                  <small>{tone.note}</small>
                 </button>
               ))}
             </div>

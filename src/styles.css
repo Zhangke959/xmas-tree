@@ -123,9 +123,11 @@ button {
 }
 
 .aurora-host[data-aspect="wide"] .wish {
-  right: 5.5%;
+  right: 4%;
   top: 50%;
-  width: min(30vw, 380px);
+  /* Percentage of the stage, not the window: with the editor sidebar docked the
+     stage is much narrower than the viewport and the wish must stay clear of the tree. */
+  width: min(26%, 380px);
   transform: translateY(-50%);
   text-align: left;
 }
@@ -299,6 +301,17 @@ button {
   letter-spacing: .24em;
   color: var(--ink-faint);
   text-transform: uppercase;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.field h2 em {
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: .06em;
+  color: rgba(158, 190, 236, .42);
+  text-transform: none;
 }
 
 .palette-grid {
@@ -560,10 +573,13 @@ button {
     bottom: 0;
   }
 
+  /* Docked sidebar fills the window: the phone sheet's height cap must not apply. */
+  .app.editor[data-panel="open"] .panel,
   .panel {
     left: auto;
     top: 0;
     width: 384px;
+    height: 100%;
     max-height: none;
     border-top: none;
     border-left: 1px solid var(--panel-line);
@@ -581,7 +597,8 @@ button {
 
   .panel-body {
     gap: 22px;
-    padding: 26px 22px;
+    /* Leave room under the last row: the action bar is sticky above it. */
+    padding: 26px 22px 96px;
   }
 
   .palette-grid {

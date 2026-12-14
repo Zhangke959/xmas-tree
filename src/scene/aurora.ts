@@ -1454,12 +1454,6 @@ function createArcticBackdrop(canvas) {
     surface.closePath();
   }
 
-  function ridge(surface, silhouette, color, floor) {
-    polygon(surface, [...silhouette, [width, floor], [0, floor]]);
-    surface.fillStyle = color;
-    surface.fill();
-  }
-
   function fracture(surface, vertices, extent, light) {
     surface.beginPath();
     surface.moveTo(...vertices[0]);
@@ -1558,16 +1552,6 @@ function createArcticBackdrop(canvas) {
     haze(surface, 200, 435, 510, 294, '36, 44, 83', 0.14);
     haze(surface, 790, 322, 490, 254, '0, 1, 11', 0.32);
 
-    // Low ice shelves retain the wide horizon of a treeless polar plain.
-    ridge(surface, [[0, 553], [88, 550], [144, 540], [218, 542], [292, 561], [368, 569],
-      [456, 575], [553, 580], [689, 579], [767, 588], [903, 579], [997, 574], [1074, 563],
-      [1132, 545], [1182, 554], [1304, 530], [1382, 535], [1476, 517], [1550, 527], [1600, 523]],
-      '#182b42', 630);
-    ridge(surface, [[0, 568], [86, 573], [134, 565], [189, 568], [251, 556], [306, 567],
-      [386, 571], [465, 584], [579, 587], [690, 591], [819, 594], [945, 589], [1059, 591],
-      [1132, 578], [1208, 575], [1278, 582], [1380, 564], [1439, 564], [1514, 550], [1600, 543]],
-      '#102335', 643);
-
     const ice = surface.createLinearGradient(0, horizon - 9, 0, height);
     ice.addColorStop(0, '#132639');
     ice.addColorStop(0.27, '#0e1c2d');
@@ -1576,34 +1560,16 @@ function createArcticBackdrop(canvas) {
     surface.fillStyle = ice;
     surface.fillRect(0, horizon - 1, width, height - horizon + 1);
 
+    // No coastline: the plain runs straight to the edge of the world, so the
+    // horizon is sold by a single band of grazing light instead of a silhouette.
+    haze(surface, 800, horizon - 5, 980, 9, '146, 184, 220', 0.13);
+    haze(surface, 800, horizon + 4, 760, 16, '96, 140, 186', 0.10);
+
     haze(surface, 1187, 593, 530, 51, '107, 154, 193', 0.14);
     haze(surface, 325, 598, 370, 34, '114, 137, 194', 0.11);
     haze(surface, 1342, 766, 465, 176, '30, 129, 128', 0.10);
     haze(surface, 1118, 845, 483, 127, '128, 37, 153', 0.11);
     haze(surface, 283, 808, 407, 135, '65, 78, 165', 0.11);
-
-    // Faceted faces in the pressure ridges catch a sliver of atmospheric light.
-    ridge(surface, [[0, 588], [43, 582], [89, 563], [124, 551], [157, 573], [179, 568],
-      [202, 555], [239, 580], [310, 590], [376, 594], [492, 598], [645, 599], [778, 601],
-      [964, 601], [1082, 593], [1146, 590], [1193, 565], [1228, 584], [1280, 575],
-      [1324, 545], [1352, 561], [1380, 556], [1401, 563], [1430, 548], [1486, 574], [1600, 588]],
-      '#101f31', 602);
-    const iceFaces = [
-      ['#26425b', [[43, 582], [124, 551], [103, 576], [129, 588], [76, 582]]],
-      ['#192f46', [[124, 551], [157, 573], [178, 568], [173, 580], [219, 589], [129, 588], [103, 576]]],
-      ['#294059', [[178, 568], [202, 555], [219, 569], [232, 579], [208, 575], [192, 581]]],
-      ['#27485f', [[1146, 590], [1193, 565], [1181, 582], [1204, 595], [1163, 591]]],
-      ['#2c5069', [[1269, 585], [1324, 545], [1312, 571], [1333, 581], [1303, 577], [1288, 587]]],
-      ['#20364e', [[1324, 545], [1352, 561], [1380, 556], [1383, 574], [1350, 583], [1333, 581], [1312, 571]]],
-      ['#253b56', [[1383, 574], [1430, 548], [1425, 566], [1460, 583], [1430, 579], [1404, 587]]],
-      ['#1a3249', [[1430, 548], [1486, 574], [1554, 585], [1460, 583], [1425, 566]]],
-    ];
-    for (const [color, points] of iceFaces) {
-      polygon(surface, points);
-      surface.fillStyle = color;
-      surface.fill();
-    }
-    haze(surface, 781, 601, 820, 13, '39, 66, 87', 0.24);
 
     icePlates(surface);
     fracture(surface, [[-20, 875], [104, 855], [172, 826], [246, 812], [295, 790], [323, 768], [410, 749], [461, 723], [549, 705], [612, 672]], 28, 0.19);
@@ -2789,7 +2755,7 @@ function createOverlay(canvas, options = {}) {
 
 const FRAMES = {
   wide: { treeFrac: .38, baseFrac: .82, titleFrac: .942, titleWidth: .34, auroraBottom: .424, snow: 229 },
-  square: { treeFrac: .56, baseFrac: .80, titleFrac: .945, titleWidth: .46, auroraBottom: .42, snow: 200 },
+  square: { treeFrac: .46, baseFrac: .74, titleFrac: .91, titleWidth: .42, auroraBottom: .42, snow: 200 },
   tall: { treeFrac: .79, baseFrac: .69, titleFrac: .958, titleWidth: .52, auroraBottom: .40, snow: 150 },
 };
 
@@ -2816,7 +2782,7 @@ export function createAuroraStage(host, options = {}) {
   let pending = 0;
   let frozen = options.time != null;
   let compact = Boolean(options.compact);
-  let palette = options.palette ?? null;
+  let look = options.look ?? null;
   let disposed = false;
 
   function fallToCanvas() {
@@ -2858,7 +2824,7 @@ export function createAuroraStage(host, options = {}) {
     const width = Math.max(2, Math.round(cssWidth * ratio));
     const height = Math.max(2, Math.round(cssHeight * ratio));
     const aspect = cssWidth / cssHeight;
-    const frame = aspect >= 1.2 ? FRAMES.wide : aspect >= .85 ? FRAMES.square : FRAMES.tall;
+    const frame = aspect >= 1.05 ? FRAMES.wide : aspect >= .85 ? FRAMES.square : FRAMES.tall;
 
     LAYOUT.aspect = aspect;
     LAYOUT.width = 1600;
@@ -2875,7 +2841,7 @@ export function createAuroraStage(host, options = {}) {
     LAYOUT.shiftY = (1 - 2 * frame.baseFrac) - base.y;
     const horizon = projectScenePoint(cameraView(0, levelView, LAYOUT.zoom, 0, LAYOUT.shiftY), 0, 0, -12.9, aspect);
     LAYOUT.horizon = clamp((1 - horizon.y) / 2, .1, .96);
-    host.dataset.aspect = aspect >= 1.2 ? 'wide' : aspect >= .85 ? 'square' : 'tall';
+    host.dataset.aspect = aspect >= 1.05 ? 'wide' : aspect >= .85 ? 'square' : 'tall';
 
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = accents.width = arctic.width = width;
@@ -2887,7 +2853,7 @@ export function createAuroraStage(host, options = {}) {
 
   function buildOverlay() {
     overlayHeight = Math.round(LAYOUT.height);
-    const frame = LAYOUT.aspect >= 1.2 ? FRAMES.wide : LAYOUT.aspect >= .85 ? FRAMES.square : FRAMES.tall;
+    const frame = LAYOUT.aspect >= 1.05 ? FRAMES.wide : LAYOUT.aspect >= .85 ? FRAMES.square : FRAMES.tall;
     overlay = createOverlay(accents, {
       width: LAYOUT.width,
       height: overlayHeight,
@@ -2937,30 +2903,31 @@ export function createAuroraStage(host, options = {}) {
     }
   }
 
-  function applyPalette(next) {
-    palette = next ?? null;
-    if (!palette) return;
-    COLORS.dust = hexToUnit(palette.tree.dust);
-    COLORS.silver = hexToUnit(palette.tree.silver);
-    COLORS.white = hexToUnit(palette.tree.white);
-    COLORS.champagne = hexToUnit(palette.tree.champagne);
-    COLORS.festiveRed = hexToUnit(palette.tree.festiveRed);
-    COLORS.festiveGold = hexToUnit(palette.tree.festiveGold);
-    COLORS.snow = hexToUnit(palette.snow);
-    COLORS.crystal = hexToUnit(palette.crystal);
-    COLORS.greeting = palette.greeting;
-    COLORS.greetingEdge = palette.greetingEdge;
-    COLORS.greetingGlow = palette.greetingGlow;
-    COLORS.skyTint = palette.tint.sky;
-    COLORS.iceTint = palette.tint.ice;
-    backdrop.setCurtains(palette.aurora);
+  function applyLook(next) {
+    look = next ?? null;
+    if (!look) return;
+    const { tree, aurora } = look;
+    COLORS.dust = hexToUnit(tree.dust);
+    COLORS.silver = hexToUnit(tree.silver);
+    COLORS.white = hexToUnit(tree.white);
+    COLORS.champagne = hexToUnit(tree.champagne);
+    COLORS.festiveRed = hexToUnit(tree.festiveRed);
+    COLORS.festiveGold = hexToUnit(tree.festiveGold);
+    COLORS.snow = hexToUnit(aurora.snow);
+    COLORS.crystal = hexToUnit(aurora.crystal);
+    COLORS.greeting = aurora.greeting;
+    COLORS.greetingEdge = aurora.greetingEdge;
+    COLORS.greetingGlow = aurora.greetingGlow;
+    COLORS.skyTint = aurora.tint.sky;
+    COLORS.iceTint = aurora.tint.ice;
+    backdrop.setCurtains(aurora.recipe);
     buildOverlay();
     paint(elapsed);
   }
 
   buildScene();
   fit();
-  applyPalette(palette);
+  applyLook(look);
   if (options.time != null) {
     elapsed = Math.max(0, options.time);
     paint(elapsed);
@@ -2988,7 +2955,7 @@ export function createAuroraStage(host, options = {}) {
         elapsed = Math.max(0, seconds);
         paint(elapsed);
       },
-      palette: applyPalette,
+      look: applyLook,
       get scene() { return scene; },
       get canvas() { return canvas; },
       get overlay() { return overlay; },
@@ -3009,8 +2976,8 @@ export function createAuroraStage(host, options = {}) {
 
   return {
     layout: LAYOUT,
-    setPalette: applyPalette,
-    getPalette: () => palette,
+    setLook: applyLook,
+    getLook: () => look,
     setCompact(value) {
       const next = Boolean(value);
       if (next === compact) return;

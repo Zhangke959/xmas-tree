@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { CardState } from './schema';
 import { defaultCard, normalizeCard } from './defaults';
 
-const STORAGE_KEY = 'xmas:card:v2';
+const STORAGE_KEY = 'xmas:card:v3';
 
 function readDraft(): CardState {
   try {

@@ -3,8 +3,10 @@ export const SCHEMA_VERSION = 2;
 export type MusicId = 'jingle' | 'silent' | 'waltz' | 'none';
 
 export type CardState = {
-  /** Palette id from src/scene/palettes.ts. */
-  palette: string;
+  /** Tree tone id from src/scene/palettes.ts (particles, garland, ornaments). */
+  tree: string;
+  /** Aurora tone id from src/scene/palettes.ts (sky, ice, snow, handwriting). */
+  aurora: string;
   /** Who the tree is for. */
   to: string;
   /** Who sent it. */

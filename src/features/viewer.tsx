@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { music } from '../lib/music';
-import { findPalette } from '../scene/palettes';
+import { findLook } from '../scene/palettes';
 import type { CardState } from '../state/schema';
 import { SceneHost, type StageApi } from './scene-host';
 
@@ -18,7 +18,7 @@ type Props = {
  * over the lower third, sized by the same aspect buckets the renderer uses.
  */
 export function Viewer({ state, preview = false, onClose, onReady, compact }: Props) {
-  const palette = findPalette(state.palette);
+  const look = findLook(state.tree, state.aurora);
   const [sound, setSound] = useState(state.music !== 'none');
   const startedRef = useRef(false);
 
@@ -47,7 +47,7 @@ export function Viewer({ state, preview = false, onClose, onReady, compact }: Pr
 
   return (
     <div className={preview ? 'viewer is-preview' : 'viewer'}>
-      <SceneHost palette={palette} compact={compact} onReady={onReady}>
+      <SceneHost look={look} compact={compact} onReady={onReady}>
         <div className="wish" aria-live="polite">
           {state.to.trim() ? <p className="wish-to">致 {state.to.trim()}</p> : null}
           {state.text.trim() ? <p className="wish-text">{state.text.trim()}</p> : null}

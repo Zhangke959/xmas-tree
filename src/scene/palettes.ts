@@ -1,8 +1,11 @@
 /**
- * Colouring the gift is the first knob the card exposes. A palette only changes
- * light: the aurora's hue chemistry, the particles' three-tone shading, the
- * starlight silvering on the ice and the handwriting. Layout and choreography
- * stay identical, so switching colour is instant and can never break the scene.
+ * Two independent knobs, because "which colour is my tree" and "which sky is it
+ * standing under" are different questions: a silver tree under a rose aurora is
+ * a perfectly good card. Both only change light — layout and choreography stay
+ * identical, so switching either one is instant and can never break the scene.
+ *
+ * `Look` = one tree tone + one aurora tone; that pair is what a card stores and
+ * what a share link carries.
  */
 export type AuroraRecipe = {
   /** Hue (degrees) applied to the six aurora curtains, in authored order. */
@@ -13,47 +16,124 @@ export type AuroraRecipe = {
   highShift?: number;
 };
 
-export type Palette = {
+export type TreeTone = {
   id: string;
   label: string;
   note: string;
-  /** CSS gradient used by swatches and accents. */
+  /** CSS gradient for the swatch chip. */
+  swatch: string;
+  /** Base dust, rim silver, core white, warm sparkle, festive accents. */
+  dust: string;
+  silver: string;
+  white: string;
+  champagne: string;
+  festiveRed: string;
+  festiveGold: string;
+};
+
+export type AuroraTone = {
+  id: string;
+  label: string;
+  note: string;
   swatch: string;
   accent: string;
-  /** Tree particles: base dust, rim silver, core white, warm sparkle. */
-  tree: {
-    dust: string;
-    silver: string;
-    white: string;
-    champagne: string;
-    festiveRed: string;
-    festiveGold: string;
-  };
-  aurora: AuroraRecipe | null;
+  /** `null` keeps the authored (green) curtains untouched. */
+  recipe: AuroraRecipe | null;
   snow: string;
   crystal: string;
+  /** Handwriting colour ramp, dark edge, halo. */
   greeting: [string, string, string];
   greetingEdge: string;
   greetingGlow: string;
+  /** Colourised over the painted sky/ice. */
   tint: { sky: string; ice: string };
 };
 
-export const PALETTES: Palette[] = [
+export type Look = { tree: TreeTone; aurora: AuroraTone };
+
+export const TREE_TONES: TreeTone[] = [
+  {
+    id: 'silver',
+    label: '银白',
+    note: '霜一样的冷银，最接近原片。',
+    swatch: 'linear-gradient(135deg, #fafcff, #d6edff 55%, #7dabdd)',
+    dust: '#7dabdd',
+    silver: '#d6edff',
+    white: '#fafcff',
+    champagne: '#ffdba8',
+    festiveRed: '#ff3649',
+    festiveGold: '#ffbf4f',
+  },
+  {
+    id: 'rose',
+    label: '玫瑰金',
+    note: '暖调的粉铜，像被烛光烤过。',
+    swatch: 'linear-gradient(135deg, #fff4f1, #f6d2d6 55%, #c07f92)',
+    dust: '#d2839f',
+    silver: '#ffd3e0',
+    white: '#fff6f8',
+    champagne: '#ffd9c0',
+    festiveRed: '#ff4d63',
+    festiveGold: '#ffcf8a',
+  },
+  {
+    id: 'ice',
+    label: '冰蓝',
+    note: '偏青的冷蓝，清透、安静。',
+    swatch: 'linear-gradient(135deg, #f7fdff, #dcf3ff 55%, #6f9fc4)',
+    dust: '#62a6dd',
+    silver: '#d3efff',
+    white: '#f4fdff',
+    champagne: '#ffe7c9',
+    festiveRed: '#ff5b6e',
+    festiveGold: '#ffd88a',
+  },
+  {
+    id: 'forest',
+    label: '松绿',
+    note: '树针叶本身的绿，配红球最像真树。',
+    swatch: 'linear-gradient(135deg, #fbfff6, #e8f7e2 55%, #7fae87)',
+    dust: '#6cb37f',
+    silver: '#e0f7d8',
+    white: '#f8fff2',
+    champagne: '#ffe2ac',
+    festiveRed: '#ff6a4d',
+    festiveGold: '#ffd166',
+  },
+  {
+    id: 'violet',
+    label: '紫水晶',
+    note: '带一点蓝紫的银，夜里更迷幻。',
+    swatch: 'linear-gradient(135deg, #fbf8ff, #ece4ff 55%, #9a8ad0)',
+    dust: '#9a7fe6',
+    silver: '#ebddff',
+    white: '#faf7ff',
+    champagne: '#ffdcae',
+    festiveRed: '#ff5fa2',
+    festiveGold: '#ffd27a',
+  },
+  {
+    id: 'platinum',
+    label: '白金',
+    note: '近乎无彩的暖白，极简、克制。',
+    swatch: 'linear-gradient(135deg, #fffdf8, #f6f1e6 55%, #a8a29a)',
+    dust: '#b5ada0',
+    silver: '#f8f2e4',
+    white: '#fffdf6',
+    champagne: '#ffe6b8',
+    festiveRed: '#ff8a6b',
+    festiveGold: '#ffcf7a',
+  },
+];
+
+export const AURORA_TONES: AuroraTone[] = [
   {
     id: 'aurora',
     label: '极光',
-    note: '原始配色的极夜：青绿极光、银白粒子、冷冰湖面。',
+    note: '原始配色的极夜：青绿帘幕、深蓝冰湖。',
     swatch: 'linear-gradient(135deg, #2ad6a0, #3f7ee0 55%, #8f6bf0)',
     accent: '#5fe3c0',
-    tree: {
-      dust: '#7dabdd',
-      silver: '#d6edff',
-      white: '#fafcff',
-      champagne: '#ffdba8',
-      festiveRed: '#ff3649',
-      festiveGold: '#ffbf4f',
-    },
-    aurora: null,
+    recipe: null,
     snow: '#d7ebf9',
     crystal: '#d5e7f5',
     greeting: ['#f4f9ff', '#edf3fa', '#cedeea'],
@@ -64,18 +144,10 @@ export const PALETTES: Palette[] = [
   {
     id: 'rose',
     label: '玫瑰',
-    note: '玫瑰金与洋红极光，适合写给心里那个人。',
+    note: '玫瑰金与洋红的帘幕，适合写给心里那个人。',
     swatch: 'linear-gradient(135deg, #ffb0c4, #f0548a 55%, #8d2f6b)',
     accent: '#ff9fba',
-    tree: {
-      dust: '#c07f92',
-      silver: '#f6d2d6',
-      white: '#fff4f1',
-      champagne: '#ffd9b8',
-      festiveRed: '#ff4d63',
-      festiveGold: '#ffc98a',
-    },
-    aurora: { hues: [338, 316, 350, 330, 305, 345], saturation: 1.05, lightness: 1.02, highShift: 16 },
+    recipe: { hues: [338, 316, 350, 330, 305, 345], saturation: 1.05, lightness: 1.02, highShift: 16 },
     snow: '#f9e2e8',
     crystal: '#f2d3dc',
     greeting: ['#fff3f5', '#f8dfe4', '#dfb8c3'],
@@ -89,15 +161,7 @@ export const PALETTES: Palette[] = [
     note: '冷冽的挪威蓝，像冬夜海面上的极光。',
     swatch: 'linear-gradient(135deg, #bfe9ff, #58a8e8 55%, #235a8f)',
     accent: '#8fd3ff',
-    tree: {
-      dust: '#6f9fc4',
-      silver: '#dcf3ff',
-      white: '#f7fdff',
-      champagne: '#ffe7c9',
-      festiveRed: '#ff5b6e',
-      festiveGold: '#ffd88a',
-    },
-    aurora: { hues: [196, 212, 188, 205, 220, 178], saturation: .96, lightness: 1.03, highShift: 14 },
+    recipe: { hues: [196, 212, 188, 205, 220, 178], saturation: .96, lightness: 1.03, highShift: 14 },
     snow: '#e3f5ff',
     crystal: '#cfe9f8',
     greeting: ['#f2fbff', '#e6f5ff', '#c3e2f3'],
@@ -108,18 +172,10 @@ export const PALETTES: Palette[] = [
   {
     id: 'forest',
     label: '松林',
-    note: '墨绿与琥珀，最像童年记忆里的那棵真树。',
+    note: '墨绿与琥珀，像童年记忆里的那棵真树下的夜。',
     swatch: 'linear-gradient(135deg, #cfe9b8, #4f9a63 55%, #1c4030)',
     accent: '#9bd88a',
-    tree: {
-      dust: '#7fae87',
-      silver: '#e8f7e2',
-      white: '#fbfff6',
-      champagne: '#ffe2ac',
-      festiveRed: '#ff6a4d',
-      festiveGold: '#ffd166',
-    },
-    aurora: { hues: [150, 128, 168, 142, 112, 160], saturation: .98, lightness: .97, highShift: -26 },
+    recipe: { hues: [150, 128, 168, 142, 112, 160], saturation: .98, lightness: .97, highShift: -26 },
     snow: '#eaf7e8',
     crystal: '#d9efdd',
     greeting: ['#f7fff3', '#eaf8e6', '#c9e2cd'],
@@ -130,18 +186,10 @@ export const PALETTES: Palette[] = [
   {
     id: 'violet',
     label: '紫夜',
-    note: '紫罗兰与蓝紫极光，安静的深冬午夜。',
+    note: '紫罗兰与蓝紫帘幕，安静的深冬午夜。',
     swatch: 'linear-gradient(135deg, #e2d4ff, #8f6bf0 55%, #3a2260)',
     accent: '#bda6ff',
-    tree: {
-      dust: '#9a8ad0',
-      silver: '#ece4ff',
-      white: '#fbf8ff',
-      champagne: '#ffdcae',
-      festiveRed: '#ff5fa2',
-      festiveGold: '#ffd27a',
-    },
-    aurora: { hues: [276, 292, 258, 268, 300, 250], saturation: 1.06, lightness: 1.0, highShift: 18 },
+    recipe: { hues: [276, 292, 258, 268, 300, 250], saturation: 1.05, lightness: 1.0, highShift: 18 },
     snow: '#efe7ff',
     crystal: '#e0d4fb',
     greeting: ['#f8f4ff', '#efe8ff', '#d3c5ee'],
@@ -152,18 +200,10 @@ export const PALETTES: Palette[] = [
   {
     id: 'platinum',
     label: '白金',
-    note: '近乎无彩的金白，极简、克制、像老式贺卡。',
+    note: '几乎只留亮度变化的暖白极光，极简、克制。',
     swatch: 'linear-gradient(135deg, #fffdf8, #e6dcc6 55%, #8a7f6b)',
     accent: '#f0e2c4',
-    tree: {
-      dust: '#a8a29a',
-      silver: '#f6f1e6',
-      white: '#fffdf8',
-      champagne: '#ffe6b8',
-      festiveRed: '#ff8a6b',
-      festiveGold: '#ffcf7a',
-    },
-    aurora: { hues: [40, 46, 30, 44, 36, 52], saturation: .52, lightness: 1.16, highShift: -24 },
+    recipe: { hues: [40, 46, 30, 44, 36, 52], saturation: .52, lightness: 1.16, highShift: -24 },
     snow: '#fbf6ea',
     crystal: '#f3ecdd',
     greeting: ['#fffdf7', '#f8f2e6', '#dccfb8'],
@@ -173,8 +213,25 @@ export const PALETTES: Palette[] = [
   },
 ];
 
-export const PALETTE_IDS = PALETTES.map((palette) => palette.id);
+export const TREE_TONE_IDS = TREE_TONES.map((tone) => tone.id);
+export const AURORA_TONE_IDS = AURORA_TONES.map((tone) => tone.id);
 
-export function findPalette(id: string | undefined): Palette {
-  return PALETTES.find((palette) => palette.id === id) ?? PALETTES[0];
+export function findTreeTone(id: string | undefined): TreeTone {
+  return TREE_TONES.find((tone) => tone.id === id) ?? TREE_TONES[0];
+}
+
+export function findAuroraTone(id: string | undefined): AuroraTone {
+  return AURORA_TONES.find((tone) => tone.id === id) ?? AURORA_TONES[0];
+}
+
+export function findLook(treeId: string | undefined, auroraId: string | undefined): Look {
+  return { tree: findTreeTone(treeId), aurora: findAuroraTone(auroraId) };
+}
+
+/** Old single-palette links carry one id for both dimensions. */
+export const LEGACY_PALETTE_IDS = ['aurora', 'rose', 'ice', 'forest', 'violet', 'platinum'] as const;
+
+export function looksFromLegacyPalette(id: string | undefined): { tree: string; aurora: string } {
+  const key = LEGACY_PALETTE_IDS.includes(id as (typeof LEGACY_PALETTE_IDS)[number]) ? (id as string) : 'aurora';
+  return { tree: key === 'aurora' ? 'silver' : key, aurora: key };
 }

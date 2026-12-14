@@ -2,23 +2,25 @@ import LZString from 'lz-string';
 import type { CardState, MusicId } from './schema';
 import { MUSIC_META } from './schema';
 import { DEFAULT_MESSAGE, defaultCard, normalizeCard } from './defaults';
-import { PALETTE_IDS } from '../scene/palettes';
+import { AURORA_TONE_IDS, LEGACY_PALETTE_IDS, TREE_TONE_IDS } from '../scene/palettes';
 
 /**
  * Share links carry a whole card inside the URL hash, so the encoder is a bit
  * stream: `~` marks "our" base64url stream and everything else is a legacy
  * LZString payload from the earlier tree prototypes.
  *
- * Wire format v6:
- *   4   version = 6
- *   3   palette index
+ * Wire format v7:
+ *   4   version = 7
+ *   3   tree tone index
+ *   3   aurora tone index
  *   2   music index
  *   2   mode for `to`     (0 literal, 1 empty, 2 the default value)
  *   2   mode for `from`
  *   2   mode for `text`
  *   ... literal strings: varint byte length + UTF-8 bytes
  */
-const VERSION = 6;
+const VERSION = 7;
+const LEGACY_V6 = 6;
 const LEGACY_V3 = 3;
 const LEGACY_V4 = 4;
 const LEGACY_V5 = 5;
@@ -131,7 +133,8 @@ const MODE_DEFAULT = 2;
 export function encodeCard(card: CardState): string {
   const writer = new BitWriter();
   writer.bits(VERSION, 4);
-  writer.bits(indexOf(PALETTE_IDS, card.palette), 3);
+  writer.bits(indexOf(TREE_TONE_IDS, card.tree), 3);
+  writer.bits(indexOf(AURORA_TONE_IDS, card.aurora), 3);
   writer.bits(indexOf(MUSICS, card.music), 2);
 
   const fields: Array<[string, string]> = [
@@ -165,7 +168,8 @@ const LEGACY_SCENE_PALETTE: Record<string, string> = {
   gold: 'platinum',
 };
 
-type Decoded = Partial<CardState>;
+/** Legacy decoders emit the old single-palette field; normalizeCard maps it. */
+type Decoded = Partial<CardState> & { palette?: string };
 
 const readLegacyTexts = (reader: BitReader): Decoded => {
   const defaults = ['你', '我', '圣诞快乐！愿这棵树替我把一整年的好运，都挂在你身上。'];
@@ -252,7 +256,28 @@ export function decodeCard(payload: string): CardState | null {
       const reader = new BitReader(fromBase64Url(payload.slice(1)));
       const version = reader.bits(4);
       if (version === VERSION) {
-        const palette = PALETTE_IDS[reader.bits(3)] ?? 'aurora';
+        const tree = TREE_TONE_IDS[reader.bits(3)] ?? 'silver';
+        const aurora = AURORA_TONE_IDS[reader.bits(3)] ?? 'aurora';
+        const music = MUSICS[reader.bits(2)] ?? 'jingle';
+        const read = (fallback: string) => {
+          const mode = reader.bits(2);
+          if (mode === MODE_EMPTY) return '';
+          if (mode === MODE_DEFAULT) return fallback;
+          return reader.text();
+        };
+        return normalizeCard({
+          tree,
+          aurora,
+          music,
+          to: read(''),
+          from: read(''),
+          text: read(DEFAULT_MESSAGE),
+          ts: Date.now(),
+        });
+      }
+      if (version === LEGACY_V6) {
+        // v6 stored one palette; both knobs inherit it.
+        const palette = LEGACY_PALETTE_IDS[reader.bits(3)] ?? 'aurora';
         const music = MUSICS[reader.bits(2)] ?? 'jingle';
         const read = (fallback: string) => {
           const mode = reader.bits(2);
@@ -267,7 +292,7 @@ export function decodeCard(payload: string): CardState | null {
           from: read(''),
           text: read(DEFAULT_MESSAGE),
           ts: Date.now(),
-        });
+        } as Partial<CardState>);
       }
       if (version === LEGACY_V5) return normalizeCard(decodeV5(reader));
       if (version === LEGACY_V4) return normalizeCard(decodeV4(reader));
