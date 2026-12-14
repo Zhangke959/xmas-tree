@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>信封样张 · A / B / C</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+        color: #ffd9e6;
+        background:
+          radial-gradient(120% 70% at 15% 0%, rgba(70, 220, 180, .16), transparent 60%),
+          radial-gradient(110% 60% at 85% 8%, rgba(180, 90, 230, .18), transparent 62%),
+          linear-gradient(180deg, #05101a 0%, #08161f 40%, #061018 100%);
+      }
+      header { padding: 26px 22px 4px; text-align: center; }
+      header h1 { margin: 0 0 6px; font-size: 16px; font-weight: 600; letter-spacing: .1em; }
+      header p { margin: 0; font-size: 11.5px; color: rgba(255, 220, 232, .58); }
+
+      .grid {
+        display: grid; gap: 30px; padding: 24px 20px 50px;
+        justify-items: center; grid-template-columns: 1fr;
+      }
+      @media (min-width: 1000px) {
+        .grid { grid-template-columns: repeat(3, 1fr); gap: 20px; padding: 30px 26px 60px; }
+      }
+      .card { width: 100%; max-width: 330px; }
+      .card h2 { margin: 0 0 12px; font-size: 13px; font-weight: 600; letter-spacing: .08em; color: #ffe7ef; }
+      .card h2 span {
+        display: inline-block; margin-right: 7px; padding: 1px 7px; border-radius: 6px;
+        font-size: 11px; background: rgba(255, 255, 255, .12); color: #fff2f7;
+      }
+      .card p { margin: 12px 2px 0; font-size: 11.5px; line-height: 1.75; color: rgba(255, 220, 232, .6); }
+
+      .stage { position: relative; padding-top: 15%; }
+      .letter {
+        position: absolute; left: 13%; top: 0; width: 74%; height: 90%;
+        border-radius: 6px; overflow: hidden;
+        box-shadow: 0 8px 18px rgba(20, 8, 16, .38);
+      }
+      svg.env { position: relative; display: block; width: 100%; height: auto; filter: drop-shadow(0 16px 26px rgba(10, 4, 10, .55)); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>信封样张 · 粉为主，红金点缀</h1>
+      <p>看完回我一个字母（也可以混搭，比如「A 的格纹 + C 的金线」）</p>
+    </header>
+
+    <main class="grid">
+      <!-- ================= A ================= -->
+      <section class="card">
+        <h2><span>A</span>粉格星语</h2>
+        <div class="stage">
+          <div class="letter" style="background: linear-gradient(180deg, #fffdf6, #fff0f5)"></div>
+          <svg class="env" viewBox="0 0 300 186" role="img" aria-label="粉格信封">
+            <defs>
+              <linearGradient id="aBack" x1="0" y1="0" x2=".65" y2="1">
+                <stop offset="0" stop-color="#fffdf9" />
+                <stop offset=".5" stop-color="#ffeaf2" />
+                <stop offset="1" stop-color="#ffdae8" />
+              </linearGradient>
+              <linearGradient id="aPocket" x1="0" y1="0" x2=".2" y2="1">
+                <stop offset="0" stop-color="#fffdfa" />
+                <stop offset=".55" stop-color="#ffe5ef" />
+                <stop offset="1" stop-color="#ffd2e2" />
+              </linearGradient>
+              <pattern id="ginghamA" width="20" height="20" patternUnits="userSpaceOnUse">
+                <rect width="20" height="20" fill="#ffb6ce" />
+                <rect width="10" height="20" fill="#ffffff" opacity=".66" />
+                <rect width="20" height="10" fill="#ffffff" opacity=".66" />
+              </pattern>
+              <pattern id="laceH" width="22" height="9" patternUnits="userSpaceOnUse">
+                <rect width="22" height="4" fill="#fffdf7" />
+                <circle cx="5.5" cy="5.1" r="4.1" fill="#fffdf7" />
+                <circle cx="16.5" cy="5.1" r="4.1" fill="#fffdf7" />
+                <circle cx="5.5" cy="2.2" r="1.05" fill="#f6a4bf" />
+                <circle cx="16.5" cy="2.2" r="1.05" fill="#f6a4bf" />
+              </pattern>
+              <clipPath id="clipA"><rect width="300" height="186" rx="11" /></clipPath>
+              <path id="heartA" d="M17 29.6S1.5 20.2 1.5 10.6A8.5 8.5 0 0 1 17 5.4 8.5 8.5 0 0 1 32.5 10.6C32.5 20.2 17 29.6 17 29.6Z" />
+            </defs>
+
+            <g clip-path="url(#clipA)">
+              <rect width="300" height="186" fill="url(#aBack)" />
+              <rect x="9" y="9" width="282" height="168" rx="6" fill="none" stroke="#ea96b2" stroke-opacity=".45" />
+              <path d="M0 186 L0 96.7 L150 137.6 L300 96.7 L300 186 Z" fill="url(#aPocket)" />
+              <path d="M0 96.9 L150 137.9 L300 96.9 L300 100.4 L150 141.4 L0 100.4 Z" fill="#eda2bd" opacity=".55" />
+              <path d="M0 0 L300 0 L150 120 Z" fill="url(#ginghamA)" />
+              <path d="M0 0 L150 120" stroke="#ffd0e0" stroke-width=".8" opacity=".7" fill="none" />
+              <path d="M0 0 L150 120 L300 0" fill="none" stroke="#e085a4" stroke-opacity=".22" stroke-width="2.4" />
+              <rect x="-6" y="-6" width="212" height="9" fill="url(#laceH)" transform="rotate(38.66)" />
+              <g transform="translate(300 0) scale(-1 1)"><rect x="-6" y="-6" width="212" height="9" fill="url(#laceH)" transform="rotate(38.66)" /></g>
+              <g fill="#ef8fb0" opacity=".6">
+                <path transform="translate(40 118) scale(.42)" d="M10 1.6l2.3 5.2 5.6.5-4.2 3.8 1.2 5.5L10 13.7 5.1 16.6l1.2-5.5L2.1 7.3l5.6-.5z" />
+                <path transform="translate(258 152) scale(.36)" d="M10 1.6l2.3 5.2 5.6.5-4.2 3.8 1.2 5.5L10 13.7 5.1 16.6l1.2-5.5L2.1 7.3l5.6-.5z" />
+                <path transform="translate(20 158) scale(.34)" d="M10 1.6l2.3 5.2 5.6.5-4.2 3.8 1.2 5.5L10 13.7 5.1 16.6l1.2-5.5L2.1 7.3l5.6-.5z" />
+              </g>
+              <path transform="translate(236 112) scale(.4)" d="M10 1.6l2.3 5.2 5.6.5-4.2 3.8 1.2 5.5L10 13.7 5.1 16.6l1.2-5.5L2.1 7.3l5.6-.5z" fill="#e2b264" opacity=".85" />
+              <path transform="translate(268 154) scale(.3)" d="M10 1.6l2.3 5.2 5.6.5-4.2 3.8 1.2 5.5L10 13.7 5.1 16.6l1.2-5.5L2.1 7.3l5.6-.5z" fill="#cf3a55" opacity=".9" />
+              <text x="150" y="171" text-anchor="middle" font-size="12" letter-spacing="2.6" fill="#a34a6d" font-family="PingFang SC, Microsoft YaHei, sans-serif">致 小鹿</text>
+            </g>
+
+            <g class="seal" transform="translate(150 116)">
+              <g transform="translate(-17 -15.5) scale(1.42)">
+                <use href="#heartA" fill="#ef6f9a" />
+                <use href="#heartA" fill="none" stroke="#fff0f5" stroke-width="1.2" />
+              </g>
+              <ellipse cx="-4" cy="-8" rx="5" ry="2.6" transform="rotate(-28 -4 -8)" fill="#fff" opacity=".45" />
+            </g>
+          </svg>
+        </div>
+        <p>格纹只压在信封角上，蕾丝沿两条斜边走；星星做成「印在纸上」的钝色，金色一颗、正红一颗。</p>
+      </section>
+
+      <!-- ================= B ================= -->
+      <section class="card">
+        <h2><span>B</span>柔粉蕾丝</h2>
+        <div class="stage">
+          <div class="letter" style="background: linear-gradient(180deg, #fffaf4, #ffeef3)">
+            <svg viewBox="0 0 60 40" style="position: absolute; left: 50%; top: 88px; width: 42px; transform: translateX(-50%)">
+              <g fill="none" stroke="#ef9ab8" stroke-width="2.2" opacity=".8">
+                <path d="M27 20C19 11 8 9 6.5 15.5 5.2 21 15 25 27 20Z" />
+                <path d="M33 20c8-9 19-11 20.5-4.5C54.8 21 45 25 33 20Z" />
+              </g>
+              <circle cx="30" cy="20" r="3.4" fill="#ef9ab8" opacity=".8" />
+            </svg>
+          </div>
+          <svg class="env" viewBox="0 0 300 186" role="img" aria-label="蕾丝信封">
+            <defs>
+              <linearGradient id="bBack" x1="0" y1="0" x2=".6" y2="1">
+                <stop offset="0" stop-color="#fffdf9" />
+                <stop offset=".5" stop-color="#fff4f8" />
+                <stop offset="1" stop-color="#ffe6ef" />
+              </linearGradient>
+              <linearGradient id="bPocket" x1="0" y1="0" x2=".2" y2="1">
+                <stop offset="0" stop-color="#fffdf9" />
+                <stop offset=".55" stop-color="#ffeaf3" />
+                <stop offset="1" stop-color="#ffdcea" />
+              </linearGradient>
+              <linearGradient id="bFlap" x1="0" y1="0" x2=".3" y2="1">
+                <stop offset="0" stop-color="#fffafb" />
+                <stop offset=".6" stop-color="#ffe9f1" />
+                <stop offset="1" stop-color="#ffd8e5" />
+              </linearGradient>
+              <radialGradient id="bSeal" cx=".36" cy=".28" r=".85">
+                <stop offset="0" stop-color="#fff2f7" />
+                <stop offset=".5" stop-color="#f7a3c0" />
+                <stop offset="1" stop-color="#db6b92" />
+              </radialGradient>
+              <pattern id="laceVL" width="9" height="22" patternUnits="userSpaceOnUse">
+                <rect width="4.2" height="22" fill="#fffdf7" />
+                <circle cx="4.2" cy="5.5" r="4.1" fill="#fffdf7" />
+                <circle cx="4.2" cy="16.5" r="4.1" fill="#fffdf7" />
+                <circle cx="2.2" cy="5.5" r="1.05" fill="#f6a4bf" />
+                <circle cx="2.2" cy="16.5" r="1.05" fill="#f6a4bf" />
+              </pattern>
+              <pattern id="laceVR" width="9" height="22" patternUnits="userSpaceOnUse">
+                <rect x="4.8" width="4.2" height="22" fill="#fffdf7" />
+                <circle cx="4.8" cy="5.5" r="4.1" fill="#fffdf7" />
+                <circle cx="4.8" cy="16.5" r="4.1" fill="#fffdf7" />
+                <circle cx="6.8" cy="5.5" r="1.05" fill="#f6a4bf" />
+                <circle cx="6.8" cy="16.5" r="1.05" fill="#f6a4bf" />
+              </pattern>
+              <clipPath id="clipB"><rect width="300" height="186" rx="11" /></clipPath>
+            </defs>
+
+            <g clip-path="url(#clipB)">
+              <rect width="300" height="186" fill="url(#bBack)" />
+              <path d="M0 186 L0 96.7 L150 137.6 L300 96.7 L300 186 Z" fill="url(#bPocket)" />
+              <path d="M0 96.9 L150 137.9 L300 96.9 L300 100.4 L150 141.4 L0 100.4 Z" fill="#f0b2c9" opacity=".45" />
+              <path d="M0 0 L300 0 L150 120 Z" fill="url(#bFlap)" />
+              <rect x="0" y="0" width="300" height="9" fill="url(#laceH)" transform="rotate(180 150 4.5)" />
+              <rect x="0" y="177" width="300" height="9" fill="url(#laceH)" />
+              <rect x="0" y="0" width="9" height="186" fill="url(#laceVL)" />
+              <rect x="291" y="0" width="9" height="186" fill="url(#laceVR)" />
+              <text x="150" y="171" text-anchor="middle" font-size="12" letter-spacing="2.6" fill="#b05678" font-family="PingFang SC, Microsoft YaHei, sans-serif">致 小鹿</text>
+            </g>
+
+            <g class="seal" transform="translate(150 116)">
+              <g transform="translate(-17 -15.5) scale(1.42)">
+                <use href="#heartA" fill="url(#bSeal)" />
+                <use href="#heartA" fill="none" stroke="#ffe6ef" stroke-width="1.5" />
+              </g>
+              <ellipse cx="-4" cy="-8" rx="5.2" ry="2.8" transform="rotate(-28 -4 -8)" fill="#fff" opacity=".6" />
+            </g>
+          </svg>
+        </div>
+        <p>奶白信封 + 四边一圈粉色蕾丝，蜡封是奶粉浮雕爱心，信纸背后露出一个缎带蝴蝶结。最「信纸店」的一版。</p>
+      </section>
+
+      <!-- ================= C ================= -->
+      <section class="card">
+        <h2><span>C</span>格纹 + 金线</h2>
+        <div class="stage">
+          <div class="letter" style="background: linear-gradient(180deg, #fffdf6, #fbf1e6)"></div>
+          <svg class="env" viewBox="0 0 300 186" role="img" aria-label="格纹金线信封">
+            <defs>
+              <linearGradient id="cBack" x1="0" y1="0" x2=".65" y2="1">
+                <stop offset="0" stop-color="#fffcf6" />
+                <stop offset=".5" stop-color="#fbeadf" />
+                <stop offset="1" stop-color="#f5dcc8" />
+              </linearGradient>
+              <linearGradient id="cPocket" x1="0" y1="0" x2=".2" y2="1">
+                <stop offset="0" stop-color="#fffdf7" />
+                <stop offset=".55" stop-color="#fbeadc" />
+                <stop offset="1" stop-color="#f3dbc2" />
+              </linearGradient>
+              <linearGradient id="cSeal" x1="0" y1="0" x2=".9" y2="1">
+                <stop offset="0" stop-color="#ffe9c9" />
+                <stop offset=".5" stop-color="#dda350" />
+                <stop offset="1" stop-color="#a9692a" />
+              </linearGradient>
+              <pattern id="ginghamC" width="20" height="20" patternUnits="userSpaceOnUse">
+                <rect width="20" height="20" fill="#ffb6ce" />
+                <rect width="10" height="20" fill="#ffffff" opacity=".6" />
+                <rect width="20" height="10" fill="#c87896" opacity=".14" />
+              </pattern>
+              <clipPath id="clipC"><rect width="300" height="186" rx="11" /></clipPath>
+            </defs>
+
+            <g clip-path="url(#clipC)">
+              <rect width="300" height="186" fill="url(#cBack)" />
+              <rect x="10" y="10" width="280" height="166" rx="6" fill="none" stroke="#c69a54" stroke-opacity=".6" />
+              <rect x="13" y="13" width="274" height="160" rx="5" fill="none" stroke="#ffffff" stroke-opacity=".55" />
+              <path d="M0 186 L0 96.7 L150 137.6 L300 96.7 L300 186 Z" fill="url(#cPocket)" />
+              <path d="M0 96.9 L150 137.9 L300 96.9 L300 100.4 L150 141.4 L0 100.4 Z" fill="#c69a54" opacity=".5" />
+              <path d="M0 0 L300 0 L150 120 Z" fill="url(#ginghamC)" />
+              <path d="M0 0 L150 120 L300 0" fill="none" stroke="#a8692f" stroke-opacity=".22" stroke-width="2.4" />
+              <rect x="-6" y="-6" width="212" height="9" fill="url(#laceH)" transform="rotate(38.66)" opacity=".95" />
+              <g transform="translate(300 0) scale(-1 1)"><rect x="-6" y="-6" width="212" height="9" fill="url(#laceH)" transform="rotate(38.66)" opacity=".95" /></g>
+              <path transform="translate(44 120) scale(.42)" d="M10 1.6l2.3 5.2 5.6.5-4.2 3.8 1.2 5.5L10 13.7 5.1 16.6l1.2-5.5L2.1 7.3l5.6-.5z" fill="#e2b264" opacity=".9" />
+              <path transform="translate(258 148) scale(.34)" d="M10 1.6l2.3 5.2 5.6.5-4.2 3.8 1.2 5.5L10 13.7 5.1 16.6l1.2-5.5L2.1 7.3l5.6-.5z" fill="#ef8fb0" opacity=".55" />
+              <path transform="translate(276 166) scale(.26)" d="M10 1.6l2.3 5.2 5.6.5-4.2 3.8 1.2 5.5L10 13.7 5.1 16.6l1.2-5.5L2.1 7.3l5.6-.5z" fill="#cf3a55" opacity=".85" />
+              <text x="150" y="171" text-anchor="middle" font-size="12" letter-spacing="2.6" fill="#7d5230" font-family="PingFang SC, Microsoft YaHei, sans-serif">致 小鹿</text>
+            </g>
+
+            <g class="seal" transform="translate(150 116)">
+              <g transform="translate(-17 -15.5) scale(1.42)">
+                <use href="#heartA" fill="url(#cSeal)" />
+                <use href="#heartA" fill="none" stroke="#f8e6c2" stroke-width="1.3" />
+              </g>
+              <ellipse cx="-4" cy="-8" rx="5" ry="2.6" transform="rotate(-28 -4 -8)" fill="#fff9ec" opacity=".5" />
+            </g>
+          </svg>
+        </div>
+        <p>A 的格纹 + 奶白纸 + 金色发丝内框，蜡封换成哑光金。比 A 更稳、更耐看，也不容易显幼稚。</p>
+      </section>
+    </main>
+  </body>
+</html>
