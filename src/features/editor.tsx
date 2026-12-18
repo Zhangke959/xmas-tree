@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AURORA_TONES, TREE_TONES } from '../scene/palettes';
-import { MUSIC_META, TEXT_LIMIT } from '../state/schema';
+import { TEXT_LIMIT } from '../state/schema';
 import { useCard } from '../state/store';
 import { ShareSheet } from './share-sheet';
 import { Viewer } from './viewer';
@@ -155,22 +155,6 @@ export function Editor() {
                 分享页会直接播放圣诞树动画，Merry Christmas 出现在最后。
               </p>
             )}
-          </section>
-
-          <section className="field">
-            <h2>音乐</h2>
-            <div className="chips">
-              {MUSIC_META.map((entry) => (
-                <button
-                  key={entry.id}
-                  type="button"
-                  className={entry.id === card.music ? 'chip is-active' : 'chip'}
-                  onClick={() => patch({ music: entry.id })}
-                >
-                  {entry.label}
-                </button>
-              ))}
-            </div>
           </section>
 
           <div className="panel-actions">

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { INSCRIPTION_ADVANCE, INSCRIPTION_GLYPHS, INSCRIPTION_UPM } from './inscription-path';
 /* Aurora Christmas tree renderer, ported from the standalone single-file gift page.
    Original: WebGL2 particle tree + procedural aurora backdrop + 2D accent layer.
    Vendored so the scene can be driven by React and recoloured at runtime. */
@@ -2615,6 +2616,40 @@ function createGreeting() {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Inscription: "Only For You" set in the same script face as the greeting and
+// centred in the empty band between the foot of the tree and the mark.
+
+function createInscription() {
+  const outlines = new Path2D();
+  for (const glyph of INSCRIPTION_GLYPHS) outlines.addPath(new Path2D(glyph));
+  const emWidth = INSCRIPTION_ADVANCE / INSCRIPTION_UPM;
+
+  return function drawInscription(context, time) {
+    if (time < SETTINGS.phases.crown) return;
+    const appear = smooth(SETTINGS.phases.crown + .06, SETTINGS.phases.crown + 1.25, time);
+    if (appear <= 0) return;
+    // The band is generous on portrait and almost nonexistent on desktop, where
+    // the mark already sits directly under the tree; skip it where it cannot fit.
+    const gap = (LAYOUT.titleFrac - LAYOUT.baseFrac) * LAYOUT.height;
+    if (gap < 220) return;
+    const size = Math.min(LAYOUT.width * .26 / emWidth, gap * .5);
+    const baseline = LAYOUT.height * (LAYOUT.baseFrac + LAYOUT.titleFrac) / 2 + size * .2;
+    const center = LAYOUT.width / 2;
+    const scale = size / INSCRIPTION_UPM;
+
+    context.save();
+    context.translate(center - size * emWidth / 2, baseline + size * .08 * (1 - appear) ** 2);
+    context.scale(scale, scale);
+    context.globalAlpha = appear * .92;
+    context.shadowColor = 'rgba(120,170,225,.35)';
+    context.shadowBlur = size * .16;
+    context.fillStyle = 'rgba(233,241,249,.88)';
+    context.fill(outlines);
+    context.restore();
+  };
+}
+
 function createOverlay(canvas, options = {}) {
   const context = canvas.getContext('2d', { alpha: true });
   const width = options.width ?? LAYOUT.width;
@@ -2628,6 +2663,7 @@ function createOverlay(canvas, options = {}) {
   const drawBaubles = createVintageBaubles();
   const drawDecor = createChristmasDecor();
   const drawStar = createRadiantStar();
+  const drawInscription = createInscription();
   const drawGreeting = createGreeting();
 
   const random = seededRandom(48151);
@@ -2737,6 +2773,7 @@ function createOverlay(canvas, options = {}) {
     drawDecor(context, time, camera);
     drawSnow(time);
     if (starVisible) drawStar(context, time, opening.star, camera);
+    drawInscription(context, time);
     if (greeting) drawGreeting(context, time, scaleY, {
       start: titleAt, duration: 1.50, baseline: titleY, width: titleWidth, center: width / 2,
     });
@@ -2839,6 +2876,7 @@ export function createAuroraStage(host, options = {}) {
     LAYOUT.halfW = LAYOUT.width / 2;
     LAYOUT.halfH = LAYOUT.height / 2;
     LAYOUT.treeFrac = frame.treeFrac;
+    LAYOUT.baseFrac = frame.baseFrac;
     LAYOUT.titleFrac = frame.titleFrac;
     LAYOUT.titleWidth = frame.titleWidth;
     LAYOUT.auroraBottom = frame.auroraBottom;
