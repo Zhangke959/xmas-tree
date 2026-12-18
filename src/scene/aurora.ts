@@ -2617,34 +2617,44 @@ function createGreeting() {
 }
 
 // ---------------------------------------------------------------------------
-// Inscription: "Only For You" set in the same script face as the greeting and
-// centred in the empty band between the foot of the tree and the mark.
+// Inscription: "Only For You" set in the same script face as the greeting. On
+// portrait it fills the band between the foot of the tree and the mark; on wide
+// frames, where that band has no room, it sits in the sky above the tree.
 
 function createInscription() {
   const outlines = new Path2D();
   for (const glyph of INSCRIPTION_GLYPHS) outlines.addPath(new Path2D(glyph));
   const emWidth = INSCRIPTION_ADVANCE / INSCRIPTION_UPM;
+  // The greeting sprite is 134 units tall over a 550-unit line, so its em works
+  // out to ~0.244 of the rendered width. Matching that keeps both lines optically
+  // the same size instead of accidentally shrinking one of them.
+  const MARK_EM_RATIO = 134 / 550;
 
   return function drawInscription(context, time) {
     if (time < SETTINGS.phases.crown) return;
     const appear = smooth(SETTINGS.phases.crown + .06, SETTINGS.phases.crown + 1.25, time);
     if (appear <= 0) return;
-    // The band is generous on portrait and almost nonexistent on desktop, where
-    // the mark already sits directly under the tree; skip it where it cannot fit.
-    const gap = (LAYOUT.titleFrac - LAYOUT.baseFrac) * LAYOUT.height;
-    if (gap < 220) return;
-    const size = Math.min(LAYOUT.width * .26 / emWidth, gap * .5);
-    const baseline = LAYOUT.height * (LAYOUT.baseFrac + LAYOUT.titleFrac) / 2 + size * .2;
+
+    const markWidth = LAYOUT.titleWidth * LAYOUT.width;
+    let em = markWidth * MARK_EM_RATIO;
+    const maxWidth = LAYOUT.width * .72;
+    if (em * emWidth > maxWidth) em = maxWidth / emWidth;
+
+    const wide = LAYOUT.aspect >= 1.05;
+    const centerY = wide
+      ? LAYOUT.height * .288
+      : LAYOUT.height * (LAYOUT.baseFrac + LAYOUT.titleFrac) / 2;
+    const baseline = centerY + em * .2;
     const center = LAYOUT.width / 2;
-    const scale = size / INSCRIPTION_UPM;
+    const scale = em / INSCRIPTION_UPM;
 
     context.save();
-    context.translate(center - size * emWidth / 2, baseline + size * .08 * (1 - appear) ** 2);
+    context.translate(center - em * emWidth / 2, baseline + em * .06 * (1 - appear) ** 2);
     context.scale(scale, scale);
     context.globalAlpha = appear * .92;
     context.shadowColor = 'rgba(120,170,225,.35)';
-    context.shadowBlur = size * .16;
-    context.fillStyle = 'rgba(233,241,249,.88)';
+    context.shadowBlur = em * .14;
+    context.fillStyle = 'rgba(233,241,249,.9)';
     context.fill(outlines);
     context.restore();
   };
@@ -2799,7 +2809,7 @@ function createOverlay(canvas, options = {}) {
 const FRAMES = {
   wide: { treeFrac: .38, baseFrac: .82, titleFrac: .916, titleWidth: .34, auroraBottom: .424, snow: 229 },
   square: { treeFrac: .46, baseFrac: .74, titleFrac: .888, titleWidth: .42, auroraBottom: .42, snow: 200 },
-  tall: { treeFrac: .79, baseFrac: .69, titleFrac: .916, titleWidth: .52, auroraBottom: .40, snow: 150 },
+  tall: { treeFrac: .79, baseFrac: .69, titleFrac: .872, titleWidth: .52, auroraBottom: .40, snow: 150 },
 };
 
 export function createAuroraStage(host, options = {}) {
