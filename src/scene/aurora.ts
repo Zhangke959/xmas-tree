@@ -2762,7 +2762,7 @@ function createOverlay(canvas, options = {}) {
 const FRAMES = {
   wide: { treeFrac: .38, baseFrac: .82, titleFrac: .916, titleWidth: .34, auroraBottom: .424, snow: 229 },
   square: { treeFrac: .46, baseFrac: .74, titleFrac: .888, titleWidth: .42, auroraBottom: .42, snow: 200 },
-  tall: { treeFrac: .79, baseFrac: .69, titleFrac: .928, titleWidth: .52, auroraBottom: .40, snow: 150 },
+  tall: { treeFrac: .79, baseFrac: .69, titleFrac: .916, titleWidth: .52, auroraBottom: .40, snow: 150 },
 };
 
 export function createAuroraStage(host, options = {}) {
