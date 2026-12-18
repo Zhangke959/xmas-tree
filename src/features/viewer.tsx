@@ -25,7 +25,8 @@ export function Viewer({ state, preview = false, onClose, onReady, compact, reve
   const [sound, setSound] = useState(state.music !== 'none');
   // The receiver opens the link onto a sealed envelope; the tree only plays once
   // they accept the letter. Author previews skip straight to the tree.
-  const [revealed, setRevealed] = useState(!reveal);
+  // Letter cards start sealed; tree-only cards have nothing to open.
+  const [revealed, setRevealed] = useState(!reveal || !state.letter);
   const startedRef = useRef(false);
 
   useEffect(() => {
@@ -60,7 +61,7 @@ export function Viewer({ state, preview = false, onClose, onReady, compact, reve
         time={revealed ? undefined : 0}
         onReady={onReady}
       >
-        {revealed && !reveal ? (
+        {state.letter && revealed && !reveal ? (
           <div className="wish" aria-live="polite">
             {state.to.trim() ? <p className="wish-to">致 {state.to.trim()}</p> : null}
             {state.text.trim() ? <p className="wish-text">{state.text.trim()}</p> : null}

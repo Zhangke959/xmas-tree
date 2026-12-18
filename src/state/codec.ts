@@ -8,12 +8,13 @@ import { AURORA_TONE_IDS, LEGACY_PALETTE_IDS, TREE_TONE_IDS } from '../scene/pal
  * Share links carry a whole card inside the URL hash. Two containers are in
  * play, whichever is shorter wins:
  *
- * `~` + base64url(bit stream) — v7, best for short cards (the default card is
+ * `~` + base64url(bit stream) — v8, best for short cards (the default card is
  *     only four characters). Wire format:
- *       4   version = 7
+ *       4   version = 8 (7 = same layout without the letter flag)
  *       3   tree tone index
  *       3   aurora tone index
  *       2   music index
+ *       1   letter flag (1 = sealed letter, 0 = tree only)
  *       2   mode for `to`     (0 literal, 1 empty, 2 the default value)
  *       2   mode for `from`
  *       2   mode for `text`
@@ -22,9 +23,11 @@ import { AURORA_TONE_IDS, LEGACY_PALETTE_IDS, TREE_TONE_IDS } from '../scene/pal
  * `z` + LZString.compressToEncodedURIComponent(text) — v8, used once the wish
  *     is long enough that deflating the text beats the raw UTF-8 bit stream
  *     (roughly past a dozen characters). Payload:
- *       "<tree>,<aurora>,<music>" U+0001 <to> U+0001 <from> U+0001 <text>
+ *       "<tree>,<aurora>,<music>,<0|1>" U+0001 <to> U+0001 <from> U+0001 <text>
+ *     (a three-number head still decodes as letter = true)
  */
-const VERSION = 7;
+const VERSION = 8;
+const LEGACY_V7 = 7;
 const LEGACY_V6 = 6;
 const LEGACY_V3 = 3;
 const LEGACY_V4 = 4;
@@ -147,8 +150,11 @@ function encodeCompressed(card: CardState): string {
     indexOf(TREE_TONE_IDS, card.tree),
     indexOf(AURORA_TONE_IDS, card.aurora),
     indexOf(MUSICS, card.music),
+    card.letter ? 1 : 0,
   ].join(',');
-  const payload = [head, card.to, card.from, card.text].join('\u0001');
+  // Tree-only cards carry no letter copy, so the link stays short.
+  const [to, from, text] = card.letter ? [card.to, card.from, card.text] : ['', '', ''];
+  const payload = [head, to, from, text].join('\u0001');
   return `z${LZString.compressToEncodedURIComponent(payload)}`;
 }
 
@@ -158,6 +164,7 @@ function encodePacked(card: CardState): string {
   writer.bits(indexOf(TREE_TONE_IDS, card.tree), 3);
   writer.bits(indexOf(AURORA_TONE_IDS, card.aurora), 3);
   writer.bits(indexOf(MUSICS, card.music), 2);
+  writer.bits(card.letter ? 1 : 0, 1);
 
   const fields: Array<[string, string]> = [
     [card.to, ''],
@@ -196,9 +203,10 @@ function decodeCompressed(payload: string): CardState | null {
     const parts = raw.split(SEP);
     if (parts.length !== 4) continue;
     const head = parts[0].split(',');
-    if (head.length !== 3) continue;
+    if (head.length !== 3 && head.length !== 4) continue;
     const [treeIndex, auroraIndex, musicIndex] = head.map((value) => Number(value));
     if (!Number.isInteger(treeIndex) || !Number.isInteger(auroraIndex) || !Number.isInteger(musicIndex)) continue;
+    const letter = head.length === 4 ? head[3] === '1' : true;
     const tree = TREE_TONE_IDS[treeIndex];
     const aurora = AURORA_TONE_IDS[auroraIndex];
     const music = MUSICS[musicIndex];
@@ -210,6 +218,7 @@ function decodeCompressed(payload: string): CardState | null {
       to: parts[1],
       from: parts[2],
       text: parts[3],
+      letter,
       ts: Date.now(),
     });
   }
@@ -320,10 +329,12 @@ export function decodeCard(payload: string): CardState | null {
     if (payload.startsWith('~')) {
       const reader = new BitReader(fromBase64Url(payload.slice(1)));
       const version = reader.bits(4);
-      if (version === VERSION) {
+      if (version === VERSION || version === LEGACY_V7) {
+        const hasLetterFlag = version === VERSION;
         const tree = TREE_TONE_IDS[reader.bits(3)] ?? 'silver';
         const aurora = AURORA_TONE_IDS[reader.bits(3)] ?? 'aurora';
         const music = MUSICS[reader.bits(2)] ?? 'jingle';
+        const letter = hasLetterFlag ? reader.bits(1) === 1 : true;
         const read = (fallback: string) => {
           const mode = reader.bits(2);
           if (mode === MODE_EMPTY) return '';
@@ -337,6 +348,7 @@ export function decodeCard(payload: string): CardState | null {
           to: read(''),
           from: read(''),
           text: read(DEFAULT_MESSAGE),
+          letter,
           ts: Date.now(),
         });
       }

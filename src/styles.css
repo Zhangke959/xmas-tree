@@ -944,107 +944,79 @@ button {
   }
 }
 
-/* Studio gate: the bare root is private, #/t/ links stay public. */
-.gate {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  overflow: hidden;
-  background: #050912;
+
+/* ---------------------------------------------------------------- letter switch */
+.switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 4px 0 12px;
+  cursor: pointer;
+  user-select: none;
 }
 
-.gate-glow {
+.switch input {
   position: absolute;
-  inset: -20% -10% auto;
-  height: 72%;
+  opacity: 0;
   pointer-events: none;
-  filter: blur(8px);
-  background:
-    radial-gradient(50% 60% at 28% 42%, rgba(95, 227, 192, .17), transparent 70%),
-    radial-gradient(46% 56% at 74% 28%, rgba(122, 168, 255, .19), transparent 72%);
 }
 
-.gate-card {
+.switch i {
   position: relative;
-  width: min(100%, 372px);
-  display: grid;
-  gap: 14px;
-  padding: 30px 26px 24px;
-  border-radius: 22px;
-  border: 1px solid var(--panel-line);
-  background: var(--panel);
-  box-shadow: 0 30px 70px rgba(0, 0, 0, .55);
-  backdrop-filter: blur(18px);
+  flex: none;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(214, 235, 250, .14);
+  border: 1px solid rgba(214, 235, 250, .22);
+  transition: background .25s, border-color .25s;
 }
 
-.gate-kicker {
-  margin: 0;
-  font-size: 10px;
-  letter-spacing: .34em;
-  text-transform: uppercase;
-  color: var(--accent);
+.switch i::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ink-soft);
+  transition: transform .25s, background .25s;
 }
 
-.gate-card h1 {
-  margin: 0;
-  font: italic 500 26px/1.2 Georgia, 'Songti SC', serif;
-  color: var(--ink);
+.switch input:checked + i {
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
-.gate-note {
-  margin: 0;
+.switch input:checked + i::after {
+  transform: translateX(14px);
+  background: #041018;
+}
+
+.switch input:focus-visible + i {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.switch b {
   font-size: 13px;
-  line-height: 1.75;
-  color: var(--ink-soft);
-}
-
-.gate-field {
-  display: grid;
-  gap: 8px;
-  font-size: 12px;
-  letter-spacing: .08em;
-  color: var(--ink-faint);
-}
-
-.gate-field input {
-  width: 100%;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--panel-line);
-  background: rgba(255, 255, 255, .05);
+  font-weight: 600;
   color: var(--ink);
-  font-size: 16px;
-  letter-spacing: .18em;
-  outline: none;
-  transition: border-color .2s, background .2s;
 }
 
-.gate-field input:focus {
-  border-color: rgba(95, 227, 192, .55);
-  background: rgba(255, 255, 255, .08);
-}
-
-.gate-field input::placeholder {
-  color: rgba(203, 219, 244, .28);
-  letter-spacing: .3em;
-}
-
-.gate-error {
-  margin: 0;
-  font-size: 12px;
-  color: #ff9aa6;
-}
-
-.gate-foot {
-  margin: 2px 0 0;
+.switch small {
+  flex-basis: 100%;
+  padding-left: 44px;
   font-size: 11px;
-  text-align: center;
+  line-height: 1.5;
   color: var(--ink-faint);
 }
 
-.gate .btn-primary {
-  width: 100%;
-  justify-content: center;
+.field-note {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink-faint);
 }

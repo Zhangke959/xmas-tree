@@ -57,7 +57,7 @@ const LAYOUT = {
   shiftY: 0,
   horizon: .662,
   treeFrac: .363,
-  titleFrac: .93,
+  titleFrac: .912,
   titleWidth: .34,
   auroraBottom: .424,
 };
@@ -2760,9 +2760,9 @@ function createOverlay(canvas, options = {}) {
 // Stage: owns the canvases, the clock and the palette of one scene instance.
 
 const FRAMES = {
-  wide: { treeFrac: .38, baseFrac: .82, titleFrac: .942, titleWidth: .34, auroraBottom: .424, snow: 229 },
-  square: { treeFrac: .46, baseFrac: .74, titleFrac: .91, titleWidth: .42, auroraBottom: .42, snow: 200 },
-  tall: { treeFrac: .79, baseFrac: .69, titleFrac: .958, titleWidth: .52, auroraBottom: .40, snow: 150 },
+  wide: { treeFrac: .38, baseFrac: .82, titleFrac: .916, titleWidth: .34, auroraBottom: .424, snow: 229 },
+  square: { treeFrac: .46, baseFrac: .74, titleFrac: .888, titleWidth: .42, auroraBottom: .42, snow: 200 },
+  tall: { treeFrac: .79, baseFrac: .69, titleFrac: .928, titleWidth: .52, auroraBottom: .40, snow: 150 },
 };
 
 export function createAuroraStage(host, options = {}) {

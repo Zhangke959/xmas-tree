@@ -13,6 +13,7 @@ export function defaultCard(): CardState {
     to: '',
     from: DEFAULT_FROM,
     text: DEFAULT_MESSAGE,
+    letter: true,
     music: 'jingle',
     ts: Date.now(),
   };
@@ -38,6 +39,7 @@ export function normalizeCard(raw: Partial<CardState> | null | undefined): CardS
     to: clip(raw.to, TEXT_LIMIT.name, base.to),
     from: clip(raw.from, TEXT_LIMIT.name, base.from),
     text: clip(raw.text, TEXT_LIMIT.message, base.text),
+    letter: typeof raw.letter === 'boolean' ? raw.letter : true,
     music:
       music === 'jingle' || music === 'waltz' || music === 'silent' || music === 'none'
         ? music

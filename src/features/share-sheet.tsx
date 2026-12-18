@@ -24,7 +24,11 @@ export function ShareSheet({ card, onClose }: Props) {
       return;
     }
     try {
-      await navigator.share({ title: 'Only for you', text: card.text, url });
+      await navigator.share({
+        title: 'Only for you',
+        ...(card.letter && card.text.trim() ? { text: card.text } : {}),
+        url,
+      });
     } catch {
       /* the user cancelled the system sheet */
     }
@@ -48,7 +52,9 @@ export function ShareSheet({ card, onClose }: Props) {
         </div>
 
         <p className="share-hint">
-          复制这条链接，发到微信里就能打开：她会先看到一封写给她的信，拆开后是这棵为她亮的树。
+          {card.letter
+            ? '复制这条链接，发到微信里就能打开：她会先看到一封写给她的信，拆开后是这棵为她亮的树。'
+            : '复制这条链接，发到微信里就能打开：她点开就是这棵为她亮的圣诞树。'}
         </p>
 
         <div className="share-actions">

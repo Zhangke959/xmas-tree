@@ -100,6 +100,22 @@ export function Editor() {
 
           <section className="field">
             <h2>祝福</h2>
+            <label className="switch">
+              <input
+                type="checkbox"
+                checked={card.letter}
+                onChange={(event) => patch({ letter: event.target.checked })}
+              />
+              <i aria-hidden="true" />
+              <b>附一封信</b>
+              <small>
+                {card.letter
+                  ? '对方先看到信封，拆开后才是树和文字'
+                  : '关掉后直接发圣诞树动画，没有信封和文字'}
+              </small>
+            </label>
+            {card.letter ? (
+              <>
             <label className="input">
               <span>给谁</span>
               <input
@@ -133,6 +149,12 @@ export function Editor() {
                 onChange={(event) => patch({ text: event.target.value })}
               />
             </label>
+              </>
+            ) : (
+              <p className="field-note">
+                分享页会直接播放圣诞树动画，Merry Christmas 出现在最后。
+              </p>
+            )}
           </section>
 
           <section className="field">

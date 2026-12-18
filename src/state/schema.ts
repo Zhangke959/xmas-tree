@@ -13,6 +13,11 @@ export type CardState = {
   from: string;
   /** The wish itself. */
   text: string;
+  /**
+   * Whether the card is delivered as a sealed letter. Off: the link plays the
+   * tree straight away and neither the envelope nor the wish text is shown.
+   */
+  letter: boolean;
   music: MusicId;
   /** Creation time, used by the poster and for cache busting. */
   ts: number;
