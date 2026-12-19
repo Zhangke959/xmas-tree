@@ -1,5 +1,13 @@
 // @ts-nocheck
-import { INSCRIPTION_ADVANCE, INSCRIPTION_GLYPHS, INSCRIPTION_UPM } from './inscription-path';
+import {
+  INSCRIPTION_ADVANCE,
+  INSCRIPTION_GLYPHS,
+  INSCRIPTION_MAX_X,
+  INSCRIPTION_MAX_Y,
+  INSCRIPTION_MIN_X,
+  INSCRIPTION_MIN_Y,
+  INSCRIPTION_UPM,
+} from './inscription-path';
 /* Aurora Christmas tree renderer, ported from the standalone single-file gift page.
    Original: WebGL2 particle tree + procedural aurora backdrop + 2D accent layer.
    Vendored so the scene can be driven by React and recoloured at runtime. */
@@ -2636,7 +2644,8 @@ function createInscription() {
     if (appear <= 0) return;
 
     const markWidth = LAYOUT.titleWidth * LAYOUT.width;
-    let em = markWidth * MARK_EM_RATIO;
+    // 0.6 of the mark's size: present, but clearly a whisper above/below it.
+    let em = markWidth * MARK_EM_RATIO * 0.6;
     const maxWidth = LAYOUT.width * .72;
     if (em * emWidth > maxWidth) em = maxWidth / emWidth;
 
@@ -2644,13 +2653,16 @@ function createInscription() {
     const centerY = wide
       ? LAYOUT.height * .288
       : LAYOUT.height * (LAYOUT.baseFrac + LAYOUT.titleFrac) / 2;
-    const baseline = centerY + em * .2;
     const center = LAYOUT.width / 2;
     const scale = em / INSCRIPTION_UPM;
+    // Centre on the ink, not the advance box: the script's swashes lean right.
+    const midX = (INSCRIPTION_MIN_X + INSCRIPTION_MAX_X) / 2;
+    const midY = (INSCRIPTION_MIN_Y + INSCRIPTION_MAX_Y) / 2;
 
     context.save();
-    context.translate(center - em * emWidth / 2, baseline + em * .06 * (1 - appear) ** 2);
+    context.translate(center, centerY + em * .05 * (1 - appear) ** 2);
     context.scale(scale, scale);
+    context.translate(-midX, -midY);
     context.globalAlpha = appear * .92;
     context.shadowColor = 'rgba(120,170,225,.35)';
     context.shadowBlur = em * .14;
