@@ -13,7 +13,9 @@ export function defaultCard(): CardState {
     to: '',
     from: DEFAULT_FROM,
     text: DEFAULT_MESSAGE,
-    letter: true,
+    // The editor opens as the tree only; a letter is an opt-in that travels
+    // with the link (see the `letter` bit in codec.ts).
+    letter: false,
     music: 'jingle',
     ts: Date.now(),
   };
@@ -39,7 +41,7 @@ export function normalizeCard(raw: Partial<CardState> | null | undefined): CardS
     to: clip(raw.to, TEXT_LIMIT.name, base.to),
     from: clip(raw.from, TEXT_LIMIT.name, base.from),
     text: clip(raw.text, TEXT_LIMIT.message, base.text),
-    letter: typeof raw.letter === 'boolean' ? raw.letter : true,
+    letter: typeof raw.letter === 'boolean' ? raw.letter : base.letter,
     music:
       music === 'jingle' || music === 'waltz' || music === 'silent' || music === 'none'
         ? music
