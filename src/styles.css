@@ -27,6 +27,11 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
+  /* Some WebViews (WeChat/X5) scroll the document to reveal a focused input,
+     which drags the fixed shell up and hides the scene. A fixed body keeps the
+     document from ever having scrollable overflow. */
+  position: fixed;
+  inset: 0;
 }
 
 button,
