@@ -71,9 +71,17 @@ function mountDebugChip() {
   document.body.appendChild(chip)
   window.setInterval(() => {
     const viewport = window.visualViewport
-    chip.textContent = `vh ${Math.round(viewport?.height ?? -1)} top ${Math.round(
-      viewport?.offsetTop ?? 0,
-    )} in ${window.innerHeight} sy ${window.scrollY}`
+    const rect = (selector: string) => {
+      const element = document.querySelector(selector)
+      if (!element) return '-'
+      const box = element.getBoundingClientRect()
+      return `${Math.round(box.top)}-${Math.round(box.bottom)}`
+    }
+    chip.textContent =
+      `vh${Math.round(viewport?.height ?? -1)} in${window.innerHeight} top${Math.round(
+        viewport?.offsetTop ?? 0,
+      )} ` +
+      `| app ${rect('.app')} st ${rect('.stage-area')} pn ${rect('.panel')} cv ${rect('canvas')}`
   }, 300)
 }
 
