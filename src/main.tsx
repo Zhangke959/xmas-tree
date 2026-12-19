@@ -10,10 +10,23 @@ import './styles.css'
 // kit tries to scroll it.
 function trackViewport() {
   const root = document.documentElement
+
+  const editing = () => {
+    const element = document.activeElement
+    return Boolean(element && (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA'))
+  }
+
+  // With no field focused the shell fills the layout viewport exactly; while a
+  // field is focused it follows the visual viewport so the sheet stays above the
+  // keyboard. (Some WebViews report a stale visual height after the keyboard
+  // closes, which used to leave a black band under the sheet.)
   const box = () => {
     const viewport = window.visualViewport
-    const height = viewport?.height ?? window.innerHeight
-    const top = viewport?.offsetTop ?? 0
+    const focused = editing()
+    const height = focused
+      ? Math.min(viewport?.height ?? window.innerHeight, window.innerHeight)
+      : window.innerHeight
+    const top = focused ? viewport?.offsetTop ?? 0 : 0
     root.style.setProperty('--app-h', `${Math.round(height)}px`)
     root.style.setProperty('--app-top', `${Math.round(top)}px`)
   }
@@ -24,27 +37,23 @@ function trackViewport() {
     if (document.body.scrollTop !== 0) document.body.scrollTop = 0
   }
 
-  // Keep pinning for a moment after keyboard transitions: the WebView scrolls
-  // asynchronously, sometimes a couple of frames after focus/blur.
-  let settle = 0
-  const pinFor = () => {
+  const settle = () => {
     box()
     pin()
-    clearInterval(settle)
-    const until = Date.now() + 1200
-    settle = window.setInterval(() => {
-      pin()
-      if (Date.now() > until) clearInterval(settle)
-    }, 120)
   }
 
   box()
-  window.visualViewport?.addEventListener('resize', pinFor)
-  window.visualViewport?.addEventListener('scroll', box)
-  window.addEventListener('resize', pinFor)
+  pin()
+  window.visualViewport?.addEventListener('resize', settle)
+  window.visualViewport?.addEventListener('scroll', settle)
+  window.addEventListener('resize', settle)
   window.addEventListener('scroll', pin, { passive: true })
-  document.addEventListener('focusin', pinFor)
-  document.addEventListener('focusout', () => window.setTimeout(pinFor, 60))
+  document.addEventListener('focusin', settle)
+  document.addEventListener('focusout', () => window.setTimeout(settle, 60))
+  // Panels that change height (e.g. the letter switch) can make the WebView
+  // re-scroll or report a stale viewport a beat later; a cheap heartbeat keeps
+  // the shell glued to the real box without any visible jitter.
+  window.setInterval(settle, 400)
 }
 
 trackViewport()
