@@ -74,32 +74,7 @@ function trackViewport() {
   window.setInterval(settle, 400)
 }
 
-function mountDebugChip() {
-  if (!window.location.search.includes('debug')) return
-  const chip = document.createElement('div')
-  chip.id = 'viewport-chip'
-  chip.style.cssText =
-    'position:fixed;left:6px;bottom:6px;z-index:9999;padding:3px 6px;border-radius:6px;' +
-    'background:rgba(0,0,0,.6);color:#fff;font:11px/1.4 ui-monospace,monospace;pointer-events:none'
-  document.body.appendChild(chip)
-  window.setInterval(() => {
-    const viewport = window.visualViewport
-    const rect = (selector: string) => {
-      const element = document.querySelector(selector)
-      if (!element) return '-'
-      const box = element.getBoundingClientRect()
-      return `${Math.round(box.top)}-${Math.round(box.bottom)}`
-    }
-    chip.textContent =
-      `vh${Math.round(viewport?.height ?? -1)} in${window.innerHeight} top${Math.round(
-        viewport?.offsetTop ?? 0,
-      )} ` +
-      `| app ${rect('.app')} st ${rect('.stage-area')} pn ${rect('.panel')} cv ${rect('canvas')}`
-  }, 300)
-}
-
 trackViewport()
-mountDebugChip()
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
