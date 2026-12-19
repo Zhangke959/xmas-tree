@@ -41,6 +41,19 @@ function trackViewport() {
     if (window.scrollY !== 0) window.scrollTo(0, 0)
     if (document.documentElement.scrollTop !== 0) document.documentElement.scrollTop = 0
     if (document.body.scrollTop !== 0) document.body.scrollTop = 0
+    // The shell used to be an implicit scroll container (overflow: hidden is
+    // still scrollable), and the browser scrolled it to reveal the focused
+    // input, which pushed the scene off the top. Reset every ancestor of the
+    // focused field as well, the editable panel body excepted.
+    let node: HTMLElement | null = document.activeElement as HTMLElement | null
+    while (node && node !== document.body) {
+      if (!node.classList.contains('panel-body') && node.scrollTop !== 0) node.scrollTop = 0
+      node = node.parentElement
+    }
+    for (const selector of ['.app', '#root']) {
+      const element = document.querySelector<HTMLElement>(selector)
+      if (element && element.scrollTop !== 0) element.scrollTop = 0
+    }
   }
 
   const settle = () => {

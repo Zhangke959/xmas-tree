@@ -54,6 +54,9 @@ button {
      sheet and the scene always split the *visible* box, keyboard included. */
   height: var(--app-h, 100%);
   overflow: hidden;
+  /* clip (unlike hidden) does not create a scroll container, so the WebView
+     cannot scroll the shell to reveal a focused input and leave it scrolled. */
+  overflow: clip;
 }
 
 .stage-area {
@@ -940,7 +943,7 @@ button {
     display: none;
   }
 
-  /* The docked sidebar is always expanded â€” the toggle only exists on phones. */
+  /* The docked sidebar is always expanded â€?the toggle only exists on phones. */
   .panel[data-open="false"] .panel-body {
     display: flex;
   }
