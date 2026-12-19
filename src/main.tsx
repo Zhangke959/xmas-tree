@@ -4,10 +4,11 @@ import App from './app/App'
 import './styles.css'
 
 // Mobile keyboards shrink the *visual* viewport while `position: fixed` keeps
-// hugging the layout viewport, and some WebViews (WeChat/X5) scroll the document
-// to reveal a focused input. Either way the scene gets dragged off screen. This
-// keeps a CSS box pinned to the visible area and re-pins the document whenever a
-// kit tries to scroll it.
+// hugging the layout viewport, and some WebViews (WeChat/X5) scroll or pan the
+// document to reveal a focused input and then leave it panned, which drags the
+// scene off screen. This keeps a CSS box glued to whichever part of the page is
+// actually visible, follows panning, and re-pins the document whenever a kit
+// tries to scroll it.
 function trackViewport() {
   const root = document.documentElement
 
@@ -16,19 +17,24 @@ function trackViewport() {
     return Boolean(element && (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA'))
   }
 
-  // With no field focused the shell fills the layout viewport exactly; while a
-  // field is focused it follows the visual viewport so the sheet stays above the
-  // keyboard. (Some WebViews report a stale visual height after the keyboard
-  // closes, which used to leave a black band under the sheet.)
-  const box = () => {
+  const apply = () => {
     const viewport = window.visualViewport
     const focused = editing()
+    // offsetTop > 0 means the WebView panned the page; following it keeps the
+    // shell covering the visible strip instead of sliding up off screen.
+    const top = Math.max(0, Math.round(viewport?.offsetTop ?? window.scrollY ?? 0))
+    const available = window.innerHeight - top
     const height = focused
-      ? Math.min(viewport?.height ?? window.innerHeight, window.innerHeight)
-      : window.innerHeight
-    const top = focused ? viewport?.offsetTop ?? 0 : 0
-    root.style.setProperty('--app-h', `${Math.round(height)}px`)
-    root.style.setProperty('--app-top', `${Math.round(top)}px`)
+      ? Math.min(available, Math.round(viewport?.height ?? available))
+      : available
+    root.style.setProperty('--app-h', `${height}px`)
+    root.style.setProperty('--app-top', `${top}px`)
+    const chip = document.getElementById('viewport-chip')
+    if (chip) {
+      chip.textContent = `vh ${Math.round(viewport?.height ?? -1)} top ${top} in ${window.innerHeight} sy ${window.scrollY} ${
+        focused ? 'kbd' : 'idle'
+      }`
+    }
   }
 
   const pin = () => {
@@ -38,16 +44,15 @@ function trackViewport() {
   }
 
   const settle = () => {
-    box()
     pin()
+    apply()
   }
 
-  box()
-  pin()
+  settle()
   window.visualViewport?.addEventListener('resize', settle)
-  window.visualViewport?.addEventListener('scroll', settle)
+  window.visualViewport?.addEventListener('scroll', apply)
   window.addEventListener('resize', settle)
-  window.addEventListener('scroll', pin, { passive: true })
+  window.addEventListener('scroll', apply, { passive: true })
   document.addEventListener('focusin', settle)
   document.addEventListener('focusout', () => window.setTimeout(settle, 60))
   // Panels that change height (e.g. the letter switch) can make the WebView
@@ -56,7 +61,24 @@ function trackViewport() {
   window.setInterval(settle, 400)
 }
 
+function mountDebugChip() {
+  if (!window.location.search.includes('debug')) return
+  const chip = document.createElement('div')
+  chip.id = 'viewport-chip'
+  chip.style.cssText =
+    'position:fixed;left:6px;bottom:6px;z-index:9999;padding:3px 6px;border-radius:6px;' +
+    'background:rgba(0,0,0,.6);color:#fff;font:11px/1.4 ui-monospace,monospace;pointer-events:none'
+  document.body.appendChild(chip)
+  window.setInterval(() => {
+    const viewport = window.visualViewport
+    chip.textContent = `vh ${Math.round(viewport?.height ?? -1)} top ${Math.round(
+      viewport?.offsetTop ?? 0,
+    )} in ${window.innerHeight} sy ${window.scrollY}`
+  }, 300)
+}
+
 trackViewport()
+mountDebugChip()
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
