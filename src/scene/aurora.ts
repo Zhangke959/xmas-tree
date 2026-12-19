@@ -2638,7 +2638,7 @@ function createInscription() {
   // the same size instead of accidentally shrinking one of them.
   const MARK_EM_RATIO = 134 / 550;
 
-  return function drawInscription(context, time) {
+  return function drawInscription(context, time, starAnchor: number | null = null) {
     if (time < SETTINGS.phases.crown) return;
     const appear = smooth(SETTINGS.phases.crown + .06, SETTINGS.phases.crown + 1.25, time);
     if (appear <= 0) return;
@@ -2650,9 +2650,14 @@ function createInscription() {
     if (em * emWidth > maxWidth) em = maxWidth / emWidth;
 
     const wide = LAYOUT.aspect >= 1.05;
-    const centerY = wide
-      ? LAYOUT.height * .288
-      : LAYOUT.height * (LAYOUT.baseFrac + LAYOUT.titleFrac) / 2;
+    // Letterbox stages compose the tree small (see the zoom cap in fit()); the
+    // line floats a fixed distance above the projected star rather than guessing
+    // a fraction of the canvas height.
+    const centerY = !wide
+      ? LAYOUT.height * (LAYOUT.baseFrac + LAYOUT.titleFrac) / 2
+      : starAnchor != null
+        ? Math.max(em * .62, starAnchor - em * .9)
+        : LAYOUT.height * .288;
     const center = LAYOUT.width / 2;
     const scale = em / INSCRIPTION_UPM;
     // Centre on the ink, not the advance box: the script's swashes lean right.
@@ -2795,7 +2800,14 @@ function createOverlay(canvas, options = {}) {
     drawDecor(context, time, camera);
     drawSnow(time);
     if (starVisible) drawStar(context, time, opening.star, camera);
-    drawInscription(context, time);
+    // Letterbox stages compose the tree small; anchor the line to the star so it
+    // never lands on top of it. Normal aspects keep the tuned fixed position.
+    let starAnchor: number | null = null;
+    if (LAYOUT.aspect > 2) {
+      const point = projectScenePoint(camera, opening.star.x, opening.star.y, opening.star.z, LAYOUT.aspect);
+      if (point && Number.isFinite(point.y)) starAnchor = ((1 - point.y) / 2) * height;
+    }
+    drawInscription(context, time, starAnchor);
     if (greeting) drawGreeting(context, time, scaleY, {
       start: titleAt, duration: 1.50, baseline: titleY, width: titleWidth, center: width / 2,
     });
@@ -2902,7 +2914,12 @@ export function createAuroraStage(host, options = {}) {
     LAYOUT.titleFrac = frame.titleFrac;
     LAYOUT.titleWidth = frame.titleWidth;
     LAYOUT.auroraBottom = frame.auroraBottom;
-    LAYOUT.zoom = frame.treeFrac * 2 * aspect / TREE_RADIUS;
+    // The zoom was tuned against 16:9; on stages wider than that (short laptop
+    // windows, or a phone sheet squeezing the scene) it grows without bound and
+    // the tree balloons past the viewport. Past 1.6 the tree keeps a fixed size
+    // and simply sits smaller in the middle instead of being cropped.
+    const compositionAspect = Math.min(aspect, 1.6);
+    LAYOUT.zoom = frame.treeFrac * 2 * compositionAspect / TREE_RADIUS;
     const upright = cameraView(0, levelView, LAYOUT.zoom, 0, 0);
     const base = projectScenePoint(upright, 0, 0, 0, aspect);
     LAYOUT.shiftY = (1 - 2 * frame.baseFrac) - base.y;
