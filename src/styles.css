@@ -42,7 +42,12 @@ button {
 
 .app {
   position: fixed;
-  inset: 0;
+  top: var(--app-top, 0px);
+  left: 0;
+  right: 0;
+  /* Height follows the visual viewport (see trackViewport in main.tsx), so the
+     sheet and the scene always split the *visible* box, keyboard included. */
+  height: var(--app-h, 100%);
   overflow: hidden;
 }
 
@@ -568,11 +573,15 @@ button {
 /* Open sheet: the scene keeps its own box above the panel instead of being buried,
    so the tree always stays visible while editing. */
 .app.editor[data-panel="open"] .stage-area {
-  bottom: 58vh;
+  /* Explicit heights instead of a bottom offset: on mobile Safari the flex
+     sheet can otherwise outgrow its max-height and creep over the scene. */
+  inset: 0 0 auto 0;
+  height: 42%;
 }
 
 .app.editor[data-panel="open"] .panel {
-  max-height: 58vh;
+  height: 58%;
+  max-height: 58%;
 }
 
 .panel-bar {
@@ -904,7 +913,9 @@ button {
   }
 
   .app.editor[data-panel="open"] .stage-area {
-    bottom: 0;
+    /* Dock on the left of the sidebar: undo the phone sheet's fixed 42% height. */
+    inset: 0 384px 0 0;
+    height: auto;
   }
 
   /* Docked sidebar fills the window: the phone sheet's height cap must not apply. */
