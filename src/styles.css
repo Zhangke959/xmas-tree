@@ -802,7 +802,7 @@ button {
   display: flex;
   gap: 10px;
   /* Leaves room for the fixed ICP line under the sheet. */
-  padding: 12px 0 calc(24px + env(safe-area-inset-bottom));
+  padding: 12px 0 calc(30px + env(safe-area-inset-bottom));
   border-top: 1px solid rgba(158, 190, 236, .14);
   background: #080d16;
 }
