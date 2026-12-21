@@ -20,10 +20,20 @@ export default function App() {
     return () => window.removeEventListener('hashchange', sync);
   }, []);
 
-  if (route.mode === 'view' && route.card) {
-    // The shared card stays read-only: no way into the editor from a gift link.
-    return <Viewer state={route.card} reveal />;
-  }
-
-  return <Editor />;
+  return (
+    <>
+      {route.mode === 'view' && route.card ? (
+        // The shared card stays read-only: no way into the editor from a gift link.
+        <Viewer state={route.card} reveal />
+      ) : (
+        <Editor />
+      )}
+      {/* ICP filing mark: required on the site's front page, kept on every route. */}
+      <footer className="site-footer">
+        <a href="https://beian.miit.gov.cn" target="_blank" rel="noreferrer noopener">
+          ��ICP��2026104919��-1
+        </a>
+      </footer>
+    </>
+  );
 }

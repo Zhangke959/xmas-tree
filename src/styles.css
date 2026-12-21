@@ -801,7 +801,8 @@ button {
   bottom: 0;
   display: flex;
   gap: 10px;
-  padding: 12px 0 14px;
+  /* Leaves room for the fixed ICP line under the sheet. */
+  padding: 12px 0 calc(24px + env(safe-area-inset-bottom));
   border-top: 1px solid rgba(158, 190, 236, .14);
   background: #080d16;
 }
@@ -943,7 +944,7 @@ button {
     display: none;
   }
 
-  /* The docked sidebar is always expanded â€?the toggle only exists on phones. */
+  /* The docked sidebar is always expanded ï¿½?the toggle only exists on phones. */
   .panel[data-open="false"] .panel-body {
     display: flex;
   }
@@ -1038,4 +1039,30 @@ button {
   font-size: 12px;
   line-height: 1.7;
   color: var(--ink-faint);
+}
+
+/* ICP filing mark: bottom centre on every route (see App.tsx). */
+.site-footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  z-index: 80;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  font: 500 11px/1.4 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  letter-spacing: .06em;
+  color: rgba(178, 202, 222, .62);
+  text-shadow: 0 1px 6px rgba(2, 6, 12, .65);
+}
+
+.site-footer a {
+  pointer-events: auto;
+  color: inherit;
+  text-decoration: none;
+}
+
+.site-footer a:hover {
+  color: rgba(228, 240, 252, .92);
 }
